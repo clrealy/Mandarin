@@ -130,6 +130,15 @@ pub enum Command {
         /// amdgpu binds the GPU and RADV backs the Metal device over it.
         #[arg(long)]
         radv: bool,
+        /// Carry xe beside nouveau and the image's Mesa drivers, for the
+        /// Intel GPUs its table holds, Tiger Lake and newer: xe binds one
+        /// in the Linux environment.
+        #[arg(long, conflicts_with = "anv")]
+        xe: bool,
+        /// Carry xe and require ANV among the image's Mesa drivers: xe
+        /// binds the GPU and ANV backs the Metal device over it.
+        #[arg(long)]
+        anv: bool,
     },
     /// Boot `stela.efi` with an ARM image in x86 QEMU.
     Run(Box<Run>),
@@ -503,6 +512,8 @@ pub fn run(command: Command) -> Result<ExitCode> {
             diagnostics,
             amdgpu,
             radv,
+            xe,
+            anv,
         } => {
             crate::gpu::fetch::fetch(false)?;
             crate::gpu::build_nvk(crate::gpu::default_jobs())?;
@@ -511,6 +522,11 @@ pub fn run(command: Command) -> Result<ExitCode> {
                 Gpu::Radv
             } else if amdgpu {
                 Gpu::Amdgpu
+            } else if anv {
+                crate::gpu::require_vulkan_driver("intel")?;
+                Gpu::Anv
+            } else if xe {
+                Gpu::Xe
             } else {
                 Gpu::Nvk
             };
@@ -538,6 +554,10 @@ enum Gpu {
     Amdgpu,
     /// amdgpu with RADV, ACO and NIR among the image's Mesa drivers.
     Radv,
+    /// xe beside NVK: the GPU claims run in an image with the Mesa drivers.
+    Xe,
+    /// xe with ANV, BRW and NIR among the image's Mesa drivers.
+    Anv,
 }
 
 fn build_for_boot(release: bool, diagnostics: bool, gpu: Gpu) -> Result<PathBuf> {
@@ -602,6 +622,12 @@ fn build_with_diagnostics(release: bool, diagnostics: bool, gpu: Gpu) -> Result<
         }
         Gpu::Radv => {
             command.args(["--features", "radv"]);
+        }
+        Gpu::Xe => {
+            command.args(["--features", "nvk,xe"]);
+        }
+        Gpu::Anv => {
+            command.args(["--features", "anv"]);
         }
     }
     // A test build that holds the Metal device to that much device memory.
