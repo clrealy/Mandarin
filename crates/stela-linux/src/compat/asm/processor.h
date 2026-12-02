@@ -17,10 +17,15 @@ struct thread_struct {
 #define INIT_TASK_STACK ((void *)0)
 
 
-/* The one CPU model fact Linux code here reads: family 6, past the i386. */
+#include <asm/cpufeature.h>
+
+/* The CPU model facts Linux code here reads: family 6, past the i386, and the
+ * 64-byte line every x86-64 processor flushes (CPUID.01H:EBX[15:8] is 8),
+ * which the environment's start checks against CPUID. */
 static const struct {
 	u8 x86;
-} boot_cpu_data __maybe_unused = {.x86 = 6};
+	u16 x86_clflush_size;
+} boot_cpu_data __maybe_unused = {.x86 = 6, .x86_clflush_size = 64};
 
 struct pt_regs;
 struct task_struct;

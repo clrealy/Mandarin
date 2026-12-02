@@ -51,6 +51,9 @@ static inline bool pgtable_l5_enabled(void)
 #define _PAGE_ACCESSED	(_AT(pteval_t, 1) << 5)
 #define _PAGE_DIRTY	(_AT(pteval_t, 1) << 6)
 #define _PAGE_PSE	(_AT(pteval_t, 1) << 7)
+/* A 4 KiB entry's PAT bit, the same bit as PSE in a directory entry. GPU page
+ * tables that copy x86's format read it too (i915's gen8_ppgtt.c). */
+#define _PAGE_PAT	(_AT(pteval_t, 1) << 7)
 #define _PAGE_NX	(_AT(pteval_t, 1) << 63)
 
 /* Original x86-64 pure value encodings, not page-table access authority.
@@ -62,6 +65,12 @@ static inline bool pgtable_l5_enabled(void)
 
 /* Linux's default PAT programs index 1 write-combining and index 2 UC-. */
 #define pgprot_writecombine(prot) __pgprot(pgprot_val(prot) | _PAGE_PWT)
+/* Stela's boot programs that PAT on every processor (paging::take_over, and
+ * the native SMP bootstrap on the others): every x86-64 processor has one. */
+static inline bool pat_enabled(void)
+{
+	return true;
+}
 #define pgprot_noncached(prot) __pgprot(pgprot_val(prot) | _PAGE_PCD)
 
 #define PFN_PTE_SHIFT	PAGE_SHIFT
@@ -229,4 +238,8 @@ static inline pud_t *p4d_pgtable(p4d_t p4d)
 #define PAGE_NONE	__pgprot(0)
 #define PAGE_KERNEL	__pgprot(_PAGE_PRESENT | _PAGE_RW | _PAGE_ACCESSED | \
 				 _PAGE_DIRTY | _PAGE_NX)
+/* A device mapping's protection, which x86 makes the kernel's own
+ * (__PAGE_KERNEL_IO); its memory type comes from pgprot_writecombine() and
+ * pgprot_noncached(). */
+#define PAGE_KERNEL_IO	PAGE_KERNEL
 #endif

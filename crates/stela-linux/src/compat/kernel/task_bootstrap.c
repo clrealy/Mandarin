@@ -24,6 +24,8 @@
 #include <linux/pid_namespace.h>
 #include <linux/kthread.h>
 #include <linux/completion.h>
+#include <asm/processor.h>
+#include <asm/tsc.h>
 #include <linux/wait.h>
 #include <linux/wait_api.h>
 #include <uapi/linux/wait.h>
@@ -63,6 +65,8 @@ enum system_states system_state __read_mostly = SYSTEM_BOOTING;
 
 /* The selected machine does not link init/main.c or calibrate a second clock. */
 unsigned long loops_per_jiffy __read_mostly;
+/* x86's TSC rate in kHz (asm/tsc.h), from the same calibrated rate. */
+unsigned int tsc_khz __read_mostly;
 
 enum resource_phase { COLD, INITIALIZING, COMPLETE, FAILED };
 static enum resource_phase resource_phase;
@@ -87,6 +91,10 @@ int stela_linux_task_bootstrap_resources(const struct stela_linux_owner *owner)
     u64 tsc_hz = owner->services->calibrated_tsc_hz(owner->context);
     if (tsc_hz < HZ)
         return -ENODEV;
+    /* boot_cpu_data names x86-64's 64-byte CLFLUSH line: a processor whose
+     * CPUID says otherwise is refused rather than flushed by a wrong stride. */
+    if (stela_linux_clflush_bytes() != boot_cpu_data.x86_clflush_size)
+        return -ENODEV;
 
     /* Commit retaining attempt BEFORE any one-shot external/source effect.
      * A failed bind/unknown unwind never authorizes root reinitialization. */
@@ -101,6 +109,8 @@ int stela_linux_task_bootstrap_resources(const struct stela_linux_owner *owner)
     /* Match x86 get_loops_per_jiffy() using the retained calibrated rate.
      * The workqueue threshold uses this before any worker starts. */
     loops_per_jiffy = tsc_hz / HZ;
+    /* Under 2^32 kHz, which no TSC approaches (4 THz). */
+    tsc_khz = (unsigned int)(tsc_hz / 1000);
 
     /* Original early metadata with IRQs excluded only around the CPU setup.
      * The allocator and workqueue constructors below need process context. */
