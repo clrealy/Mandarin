@@ -30,6 +30,15 @@ const MODULE: Module<'static> = Module {
 };
 const COMPOSITE: &str = "i915";
 
+/// i915's Kconfig symbols, selected for its own build alone: Stela's header
+/// leaves i915 out, as it links xe, whose display code is i915's and reads
+/// none of them.
+const KCONFIG: [(&str, &str); 2] = [
+    ("CONFIG_DRM_I915", "1"),
+    // Kconfig's default: no device needs force-probing (`i915_params.c`).
+    ("CONFIG_DRM_I915_FORCE_PROBE", "\"\""),
+];
+
 /// Nothing is listed, so the image's import check names every kernel
 /// service the compiled objects reach that the environment lacks.
 const OPEN: super::image::Open = &[];
@@ -61,10 +70,10 @@ enum Outcome {
 }
 
 pub fn port(linux: &Linux) -> super::image::Driver {
-    // i915 is selected for its own build alone: Stela's header leaves it out,
-    // and xe's shared display code does not read it.
-    let header = fs::read_to_string(AUTOCONF).expect("read Stela's Kconfig header")
-        + "\n#define CONFIG_DRM_I915 1\n";
+    let mut header = fs::read_to_string(AUTOCONF).expect("read Stela's Kconfig header");
+    for (symbol, value) in KCONFIG {
+        header.push_str(&format!("\n#define {symbol} {value}"));
+    }
     let config = Config::parse(&header).unwrap_or_else(|error| panic!("{AUTOCONF}: {error}"));
     let kbuild = Kbuild::read(Path::new(I915), &config).unwrap_or_else(|error| panic!("{error}"));
     for file in &kbuild.files {
@@ -99,11 +108,23 @@ pub fn port(linux: &Linux) -> super::image::Driver {
     for (name, value) in &kbuild.defines {
         build.define(name, value.as_deref());
     }
-    build
-        .define("CONFIG_DRM_I915", "1")
-        .opt_level(2)
-        .cargo_metadata(false);
+    for (symbol, value) in KCONFIG {
+        build.define(symbol, value);
+    }
+    build.opt_level(2).cargo_metadata(false);
     let compiler = build.get_compiler();
+    // The command each source compiles with, one argument a line, run from
+    // this crate's directory: one source recompiles in seconds by hand, where
+    // this build first rebuilds the whole environment.
+    let command = compiler.to_command();
+    let mut arguments = vec![command.get_program().to_string_lossy().into_owned()];
+    arguments.extend(
+        command
+            .get_args()
+            .map(|argument| argument.to_string_lossy().into_owned()),
+    );
+    fs::write(output.join("command.txt"), arguments.join("\n") + "\n")
+        .expect("write i915's compile command");
     let jobs = env::var("NUM_JOBS")
         .ok()
         .and_then(|jobs| jobs.parse().ok())
