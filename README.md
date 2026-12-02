@@ -110,7 +110,7 @@ sudo apt install clang-21 lld-21 llvm-21-dev libclang-21-dev \
 Then:
 
 ```sh
-git clone https://github.com/tylertms/Stela
+git clone https://github.com/clrealy/Mandarin
 cd Stela
 export PATH="/usr/lib/llvm-21/bin:$PATH"
 bash .github/spirv.sh .tools/spirv
