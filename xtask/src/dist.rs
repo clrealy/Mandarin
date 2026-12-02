@@ -16,7 +16,7 @@ pub fn run() -> Result<()> {
         std::env::var_os(crate::boot::VRAM_CAP_VARIABLE).is_some(),
         true,
     )?;
-    crate::preflight::run()?;
+    crate::preflight::dist()?;
     crate::gpu::fetch::fetch(false)?;
     let built = crate::boot::build(true)?;
     let efi = built.with_file_name("stela-dist.efi");

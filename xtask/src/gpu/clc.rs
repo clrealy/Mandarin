@@ -93,7 +93,7 @@ pub(super) fn tools(path: &Path, jobs: u16) -> Result<std::result::Result<Tools,
 }
 
 /// The first `glslangValidator` on `path` that Mesa accepts.
-fn glslang(path: &Path) -> std::result::Result<(PathBuf, String), String> {
+pub(super) fn glslang(path: &Path) -> std::result::Result<(PathBuf, String), String> {
     let found = std::env::split_paths(path)
         .map(|directory| {
             directory.join(format!("glslangValidator{}", std::env::consts::EXE_SUFFIX))

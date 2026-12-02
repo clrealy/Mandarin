@@ -186,6 +186,28 @@ pub fn build_nvk(jobs: u16) -> Result<()> {
 
 /// Fails unless the last `gpu nvk` linked the Vulkan driver `name` (Meson's
 /// name for it), which needs the build host's tools (`clc.rs`).
+/// Why this computer cannot build the Intel and AMD Vulkan drivers a
+/// shipped image carries, as far as can be told without building anything:
+/// their builds run `glslangValidator`, which `gpu nvk` looks for only after
+/// LLVM has compiled. None when it is there. Their host tool `mesa_clc`
+/// also needs LLVM's static libraries, libclang-cpp and the SPIR-V
+/// libraries, which only its own configuration step can tell.
+pub(crate) fn shipped_drivers_problem() -> Option<String> {
+    shipped_drivers_problem_on(&std::env::join_paths(nvk::host_path()).unwrap_or_default())
+}
+
+/// [`shipped_drivers_problem`] with `host` as the search path.
+fn shipped_drivers_problem_on(host: &std::ffi::OsStr) -> Option<String> {
+    clc::glslang(std::path::Path::new(host))
+        .err()
+        .map(|reason| {
+            format!(
+                "install glslangValidator, which the Intel and AMD Vulkan drivers of a shipped \
+             image build with ({reason}); the README's Build section lists what else they need"
+            )
+        })
+}
+
 pub fn require_vulkan_driver(name: &str) -> Result<()> {
     let list = support::build_directory("nvk").join(nvk::LINKED);
     let linked = std::fs::read_to_string(&list).unwrap_or_default();
@@ -195,4 +217,22 @@ pub fn require_vulkan_driver(name: &str) -> Result<()> {
         list.display()
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A computer without glslangValidator is told before `dist` starts,
+    /// with what to install and where the rest of the list is.
+    #[test]
+    fn a_missing_glslang_is_a_shipped_driver_problem() {
+        let empty = tempfile::tempdir().unwrap();
+        for host in [std::ffi::OsString::new(), empty.path().into()] {
+            let problem = shipped_drivers_problem_on(&host).expect("no glslangValidator");
+            assert!(problem.starts_with("install glslangValidator"), "{problem}");
+            assert!(problem.contains("no glslangValidator on PATH"), "{problem}");
+            assert!(problem.contains("README"), "{problem}");
+        }
+    }
 }

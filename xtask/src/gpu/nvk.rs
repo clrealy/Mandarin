@@ -420,15 +420,21 @@ pub(super) struct Unit {
 /// the host tools are found and built.
 fn paths(directory: &Path) -> Result<(PathBuf, PathBuf, PathBuf)> {
     let stubs = directory.join("tools");
+    let host = host_path();
+    let path = std::env::join_paths(std::iter::once(stubs.clone()).chain(host.iter().cloned()))?;
+    Ok((stubs, path.into(), std::env::join_paths(host)?.into()))
+}
+
+/// Where the build looks for the host tools it runs: the pinned generators
+/// and Rust tools under `.tools/gpu`, then PATH.
+pub(super) fn host_path() -> Vec<PathBuf> {
     let local = tools::root().join(".tools/gpu");
-    let host: Vec<PathBuf> = [local.join(GENERATORS), local.join("rust/bin")]
+    [local.join(GENERATORS), local.join("rust/bin")]
         .into_iter()
         .chain(std::env::split_paths(
             &std::env::var_os("PATH").unwrap_or_default(),
         ))
-        .collect();
-    let path = std::env::join_paths(std::iter::once(stubs.clone()).chain(host.iter().cloned()))?;
-    Ok((stubs, path.into(), std::env::join_paths(host)?.into()))
+        .collect()
 }
 
 /// The drivers this build links and the host tools they run: every driver

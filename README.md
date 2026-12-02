@@ -95,9 +95,26 @@ You need [Rust](https://rustup.rs), git, Python 3.10 or newer, and LLVM 21,
 22 or 23 with Clang, LLD and libclang. On macOS, Xcode's Apple clang 21 or
 newer also works.
 
+`stela` carries the NVIDIA, AMD and Intel GPU drivers, and the AMD and Intel
+Vulkan drivers build with more: glslangValidator 12.2 or newer, LLVM's
+static libraries and libclang-cpp of the same LLVM, and SPIRV-Tools and
+SPIRV-LLVM-Translator, which `.github/spirv.sh` builds. `cargo xtask dist`
+checks for glslangValidator before it starts. On Ubuntu 24.04, with LLVM 21
+from [apt.llvm.org](https://apt.llvm.org):
+
+```sh
+sudo apt install clang-21 lld-21 llvm-21-dev libclang-21-dev \
+  libclang-cpp21-dev glslang-tools cmake ninja-build
+```
+
+Then:
+
 ```sh
 git clone https://github.com/tylertms/Stela
 cd Stela
+export PATH="/usr/lib/llvm-21/bin:$PATH"
+bash .github/spirv.sh .tools/spirv
+export PKG_CONFIG_PATH="$PWD/.tools/spirv/lib/pkgconfig"
 cargo xtask dist
 ```
 
