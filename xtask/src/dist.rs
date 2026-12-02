@@ -3,6 +3,11 @@
 //! fetch` checks out; `stela-cli`'s build script then embeds the file
 //! `STELA_EFI` names. The embedded image carries no debug sections: setup
 //! writes it beside the old one on the USB's 200 MiB EFI partition.
+//!
+//! Both halves are the ones that ship: the image carries every vendor's
+//! GPU stack (`boot::Gpu::SHIPPED`) and `stela` the matching firmware
+//! ports (`boot::SHIPPED_CLI_FEATURES`), so the sticks it makes hold the
+//! files those drivers ask for.
 use crate::tools::{cargo, exec, root};
 use anyhow::Result;
 
@@ -19,6 +24,7 @@ pub fn run() -> Result<()> {
     let mut command = cargo();
     command
         .args(["build", "--release", "--locked", "-p", "stela-cli"])
+        .args(["--features", &crate::boot::SHIPPED_CLI_FEATURES.join(",")])
         .env("STELA_EFI", &efi);
     crate::clang::toolset()?.apply(&mut command);
     exec(&mut command)?;

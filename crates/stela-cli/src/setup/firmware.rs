@@ -1017,9 +1017,24 @@ fn publish_plan(
     Ok(report)
 }
 
+/// The files a complete bundle of this build holds and the size it is
+/// summarized as, by the GPU ports the build has: the AMD port's amdgpu
+/// files and the Intel port's xe and i915 files are bundled only where the
+/// boot image carries their drivers.
+#[cfg(test)]
+pub(super) fn bundled_files() -> (usize, &'static str) {
+    match (cfg!(feature = "amdgpu-port"), cfg!(feature = "xe-port")) {
+        (false, false) => (88, "177.0 MiB"),
+        (true, false) => (121, "184.9 MiB"),
+        (false, true) => (116, "186.9 MiB"),
+        (true, true) => (149, "194.8 MiB"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
     #[test]
     fn the_bundle_plan_holds_every_recipe_whatever_the_computer() {
         let (files, left) = bundle_plan(None, 0);
@@ -1037,14 +1052,13 @@ mod tests {
         let manifest = bundle::manifest(&files).unwrap();
         let parsed = bundle::Bundle::parse(&manifest).unwrap();
         assert!(parsed.missing().is_empty());
-        // A stick for an image with the AMD port also holds its firmware.
-        let (objects, summary) = if cfg!(feature = "amdgpu-port") {
-            (121, "for every supported device (184.9 MiB)")
-        } else {
-            (88, "for every supported device (177.0 MiB)")
-        };
+        // A stick for an image with a GPU port also holds its firmware.
+        let (objects, size) = bundled_files();
         assert_eq!(parsed.objects.len(), objects);
-        assert_eq!(bundle_summary(), summary);
+        assert_eq!(
+            bundle_summary(),
+            format!("for every supported device ({size})")
+        );
         // A volume short of room keeps the small files and leaves the large
         // GPU images out, by name.
         let (files, left) = bundle_plan(Some(MARGIN + 40 * MIB), 0);
@@ -1329,11 +1343,10 @@ mod tests {
         let status = bundle_status(dir.path()).unwrap_err();
         assert_eq!(
             status,
-            if cfg!(feature = "amdgpu-port") {
-                "the firmware on the stick is incomplete: 3 of 121 files are there"
-            } else {
-                "the firmware on the stick is incomplete: 3 of 88 files are there"
-            }
+            format!(
+                "the firmware on the stick is incomplete: 3 of {} files are there",
+                bundled_files().0
+            )
         );
     }
 
@@ -1355,12 +1368,9 @@ mod tests {
         )
         .unwrap();
         let status = bundle_status(dir.path()).unwrap_err();
-        let lacks = if cfg!(feature = "amdgpu-port") {
-            "lacks 120 of 121 files"
-        } else {
-            "lacks 87 of 88 files"
-        };
-        assert!(status.contains(lacks), "{status}");
+        let objects = bundled_files().0;
+        let lacks = format!("lacks {} of {objects} files", objects - 1);
+        assert!(status.contains(&lacks), "{status}");
         assert!(!status.contains("nvidia/"), "{status}");
         assert!(status.contains("1 of its files are damaged"), "{status}");
     }

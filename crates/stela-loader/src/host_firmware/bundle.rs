@@ -33,26 +33,37 @@ pub const TARGET: driver::Target<'static> = driver::Target {
 };
 
 /// Which GPU ports a build runs, and so whose firmware its bundle holds:
-/// the AMD port (amdgpu), which a release leaves out with its driver. The
-/// boot image enables this crate's `amdgpu-port` exactly where it enables
-/// amdgpu (`crates/stela-boot/Cargo.toml`), and `stela` where it is built
-/// with `amdgpu-port` (`crates/stela-cli/Cargo.toml`), so a default stick
-/// holds the files of the default image's drivers and no others. No Intel
-/// GPU firmware is pinned yet; its port joins here with its recipes.
+/// the AMD port (amdgpu) and the Intel port (xe), which an image carries
+/// beside nouveau. The boot image enables this crate's `amdgpu-port` and
+/// `xe-port` exactly where it enables amdgpu and xe
+/// (`crates/stela-boot/Cargo.toml`), and `stela` where it is built with
+/// them (`crates/stela-cli/Cargo.toml`), so a stick holds the files of its
+/// own image's drivers and no others. The images that ship carry every
+/// vendor's, so a released `stela` has both ports ([`Ports::ALL`]); a build
+/// for one computer may have neither.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Ports {
     pub amd: bool,
+    pub intel: bool,
 }
 
 impl Ports {
     /// This build's ports.
     pub const BUILT: Self = Self {
         amd: cfg!(feature = "amdgpu-port"),
+        intel: cfg!(feature = "xe-port"),
     };
-    /// A build without the AMD port, as a release is.
-    pub const NONE: Self = Self { amd: false };
-    /// A build with every port.
-    pub const ALL: Self = Self { amd: true };
+    /// A build with neither the AMD nor the Intel port: nouveau's GPUs
+    /// alone, as a build that names no vendor is.
+    pub const NONE: Self = Self {
+        amd: false,
+        intel: false,
+    };
+    /// A build with every port, as the images that ship are.
+    pub const ALL: Self = Self {
+        amd: true,
+        intel: true,
+    };
 }
 
 /// The port a recipe family belongs to, if any.
@@ -60,11 +71,24 @@ impl Ports {
 enum Port {
     Always,
     Amd,
+    Intel,
+}
+
+impl Port {
+    /// Whether a build with `ports` runs this port's driver, and so bundles
+    /// its files.
+    fn built(self, ports: Ports) -> bool {
+        match self {
+            Port::Always => true,
+            Port::Amd => ports.amd,
+            Port::Intel => ports.intel,
+        }
+    }
 }
 
 /// Every recipe family, in the order a volume short of room keeps them: the
 /// small network and Bluetooth files first, the GPU's large images last.
-const ALL: [(&str, &[Recipe], Port); 10] = [
+const ALL: [(&str, &[Recipe], Port); 11] = [
     (
         "Wi-Fi regulatory database",
         recipes::REGULATORY,
@@ -82,16 +106,14 @@ const ALL: [(&str, &[Recipe], Port); 10] = [
     ),
     ("Intel Bluetooth", recipes::INTEL_RSA, Port::Always),
     ("AMD GPU", recipes::AMDGPU, Port::Amd),
+    ("Intel GPU", recipes::XE, Port::Intel),
     ("NVIDIA GSP-RM", recipes::GSP, Port::Always),
 ];
 
 /// The recipe families a build with `ports` bundles, in [`ALL`] order.
 pub fn families_for(ports: Ports) -> impl Iterator<Item = (&'static str, &'static [Recipe])> {
     ALL.iter()
-        .filter(move |(_, _, port)| match port {
-            Port::Always => true,
-            Port::Amd => ports.amd,
-        })
+        .filter(move |(_, _, port)| port.built(ports))
         .map(|&(name, recipes, _)| (name, recipes))
 }
 
@@ -457,8 +479,9 @@ impl Late {
 
 /// The GPU families a GPU can need late: the family's name in [`ALL`], the
 /// PCI vendor of its GPUs and the port it belongs to.
-const GPU_FAMILIES: [(&str, u16, Port); 2] = [
+const GPU_FAMILIES: [(&str, u16, Port); 3] = [
     ("AMD GPU", 0x1002, Port::Amd),
+    ("Intel GPU", 0x8086, Port::Intel),
     ("NVIDIA GSP-RM", 0x10de, Port::Always),
 ];
 
@@ -522,7 +545,7 @@ impl Selection {
     /// `driven` vendors' functions named, as [`Late`] for `why`.
     fn add_late(&mut self, ports: Ports, driven: &[u16], why: &str) {
         for (family, vendor, port) in GPU_FAMILIES {
-            if driven.contains(&vendor) || (port == Port::Amd && !ports.amd) {
+            if driven.contains(&vendor) || !port.built(ports) {
                 continue;
             }
             let Some((_, recipes, _)) = ALL.iter().find(|(name, _, _)| *name == family) else {
@@ -632,6 +655,20 @@ pub fn select_for(functions: &[Pci], ports: Ports) -> Selection {
                 continue;
             }
             if recipes::require_amdgpu(&mut inventory, function.device).is_ok() {
+                selection.plan(&inventory, &why);
+                driven.push(function.vendor);
+            } else if !selection.unknown.contains(&why) {
+                selection.unknown.push(why.clone());
+            }
+            continue;
+        }
+        // Intel's display functions alone; the vendor's other functions
+        // here are its Wi-Fi, Ethernet and Bluetooth, selected below.
+        if function.vendor == 0x8086 && function.class == 0x03 {
+            if !ports.intel {
+                continue;
+            }
+            if recipes::require_xe(&mut inventory, function.device).is_ok() {
                 selection.plan(&inventory, &why);
                 driven.push(function.vendor);
             } else if !selection.unknown.contains(&why) {

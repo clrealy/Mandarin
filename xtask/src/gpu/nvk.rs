@@ -192,8 +192,10 @@ const ANV: Driver = Driver {
     renamed: &[],
     options: &ANV_OPTIONS,
     host_tools: true,
-    // Intel's stack gives no Vulkan driver yet.
-    released: false,
+    // Intel's stack draws on ANV in the images that ship, so a release
+    // whose host cannot build it fails rather than ship an Intel GPU that
+    // only shows another's frames.
+    released: true,
     model: "anv_util.c",
     stand_ins: &["anv_nir_options"],
     libraries: &[],
@@ -217,8 +219,10 @@ pub(super) const RADV: Driver = Driver {
     )],
     options: &["-Damd-use-llvm=false"],
     host_tools: true,
-    // AMD's stack gives no Vulkan driver yet.
-    released: false,
+    // AMD's stack draws on RADV in the images that ship, so a release
+    // whose host cannot build it fails rather than ship an AMD GPU that
+    // only shows another's frames.
+    released: true,
     model: "radv_query.c",
     stand_ins: &["radv_nir_options", "radv_submit"],
     libraries: &[&LIBDRM_AMDGPU],
@@ -1517,30 +1521,46 @@ mod tests {
         assert!(!with.linked_whole("src/amd/compiler/libaco.a.p/aco_ir.cpp.o"));
     }
 
-    /// A release build without the host tools fails, naming the driver its
-    /// image must hold and why it cannot be built; another build leaves the
-    /// driver out, and a release leaves out one its image does not give.
+    /// A release build without the host tools fails, naming every driver
+    /// its image must hold and why they cannot be built; another build
+    /// leaves them out, and a release leaves out one its image does not
+    /// give.
     #[test]
     fn a_release_fails_without_a_driver_it_must_hold() {
-        const GIVEN: Driver = Driver {
-            released: true,
+        /// A driver the images that ship do not give their GPUs, which
+        /// every real one now does: a release may leave this one out.
+        const LEFT_OUT: Driver = Driver {
+            released: false,
             ..RADV
         };
         let missing = || Err("no glslangValidator on PATH".to_owned());
-        let error = Choice::of(&[&NVK, &ANV, &GIVEN], missing(), true)
+        // Both drivers that need the tools are named, in the image's order.
+        let error = Choice::of(&[&NVK, &ANV, &RADV], missing(), true)
             .err()
-            .expect("a release without RADV")
+            .expect("a release without ANV and RADV")
             .to_string();
         assert_eq!(
             error,
-            "a release image must hold Vulkan driver amd, which this host cannot build: \
-             no glslangValidator on PATH"
+            "a release image must hold Vulkan driver intel and amd, which this host cannot \
+             build: no glslangValidator on PATH"
         );
-        let local = Choice::of(&[&NVK, &ANV, &GIVEN], missing(), false).unwrap();
+        // One of them alone is named alone.
+        let error = Choice::of(&[&NVK, &RADV], missing(), true)
+            .err()
+            .expect("a release without RADV")
+            .to_string();
+        assert!(
+            error.starts_with("a release image must hold Vulkan driver amd, "),
+            "{error}"
+        );
+        // A build for this computer leaves them out instead of failing.
+        let local = Choice::of(&[&NVK, &ANV, &RADV], missing(), false).unwrap();
         assert_eq!(local.drivers.len(), 1);
-        let release = Choice::of(&[&NVK, &ANV], missing(), true).unwrap();
-        assert_eq!(release.drivers[0].name, "nouveau");
+        assert_eq!(local.drivers[0].name, "nouveau");
+        // A release leaves out a driver its image does not give.
+        let release = Choice::of(&[&NVK, &LEFT_OUT], missing(), true).unwrap();
         assert_eq!(release.drivers.len(), 1);
+        assert_eq!(release.drivers[0].name, "nouveau");
     }
 
     /// Two drivers' units defining one symbol, or a driver without its

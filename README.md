@@ -4,8 +4,9 @@
 </h1>
 
 A translation-based Apple Silicon layer for x86-64 PCs. It is a UEFI boot
-program with an arm64-to-x86-64 translator, a Metal driver for NVIDIA GPUs and
-a model of Apple silicon hardware. Stela currently presents itself as an M2 Mac mini.
+program with an arm64-to-x86-64 translator, a Metal driver for NVIDIA, AMD and
+Intel GPUs and a model of Apple silicon hardware. Stela currently presents
+itself as an M2 Mac mini.
 
 > [!WARNING]
 Stela is still in development. It is slow and still may not boot on supported hardware. Fixes are on the way, please submit a GitHub Issue with your boot logs if you encounter an error!
@@ -16,10 +17,19 @@ An ahead-of-time and just-in-time compiler translates arm64e code to x86-64.
 It covers more than 3,000 AArch64 instruction encodings, maps guest registers
 to host registers and caches translated code.
 
-## NVIDIA driver
+## Metal driver
 
 The Metal driver compiles AIR, Metal's shader IR, directly to NIR, Mesa's IR,
-and supports the Metal3 and Apple7 GPU families.
+and supports the Metal3 and Apple7 GPU families. One device serves whichever
+GPU the PC has: nouveau with NVK and NAK for NVIDIA, amdgpu with RADV and ACO
+for AMD, xe with ANV and BRW for Intel. Graphics built into the processor
+serve the Metal device when they are the only GPU; beside a discrete GPU that
+draws, they show its frames on the displays wired to them.
+
+> [!NOTE]
+NVIDIA is the stack with the most hardware behind it. The AMD and Intel
+stacks are newer: only the GPUs listed below have pinned firmware, and far
+fewer boards have been checked on real hardware.
 
 ## Hardware requirements
 
@@ -28,7 +38,7 @@ and supports the Metal3 and Apple7 GPU families.
 | CPU | Intel or AMD x86-64-v2 (Intel Nehalem, AMD Bulldozer or newer). AVX2 and AVX-512 are used when present. |
 | Memory | 8 GB or more. |
 | Firmware | 64-bit UEFI with Secure Boot off. |
-| GPU | NVIDIA GeForce GTX 16 or RTX 20, 30, 40 or 50 series. |
+| GPU | NVIDIA GeForce GTX 16 or RTX 20, 30, 40 or 50 series.<br>AMD Radeon RX 9070, 9070 XT (Navi 48), RX 6800, 6800 XT, 6900 XT, 6950 XT (Navi 21), and Ryzen 7000 or 9000 desktop graphics (Raphael, Granite Ridge).<br>Intel Tiger Lake, Rocket Lake, Alder Lake S, P or N, Raptor Lake S, P or U, Meteor Lake, Arrow Lake, Lunar Lake, Panther Lake, Wildcat Lake, and Arc A-series (DG2), B-series (Battlemage) or DG1. Ice Lake and older need i915, which Stela does not have. |
 | Disk | NVMe, or SATA in AHCI mode. 60 GB or more for macOS: a GPT partition or a whole disk to erase. |
 | USB stick | 8 GB for the Online installer, 32 GB for the Offline installer. |
 | Ethernet | Intel I225, I226, I210, I211, I350, 82574L, 82575, 82576, 82579, 82580, I217, I218, I219.<br>Realtek RTL8111, RTL8168, RTL8169, RTL8411, RTL8125, RTL8126, Killer E2600, E3000.<br>Broadcom BCM5720, BCM5761, BCM5762.<br>Aquantia AQC100, AQC107, AQC108, AQC109, AQC111, AQC112, AQC113, AQC114, AQC115C, AQC116C.<br>Qualcomm Atheros AR8131, AR8132, AR8151, AR8152, AR8161, AR8162, AR8171, AR8172, Killer E2200, E2400, E2500.<br>USB: Realtek RTL8152, RTL8153, RTL8156, ASIX AX88179, AX88178A, AX88772, CDC ECM and NCM. |

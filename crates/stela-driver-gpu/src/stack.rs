@@ -182,10 +182,10 @@ const AMD_VULKAN: Option<crate::metal::native::Driver> = Some(crate::metal::amd:
 ))]
 const AMD_VULKAN: Option<crate::metal::native::Driver> = None;
 
-/// xe with the display code it shares with i915, and ANV's admission. Its
-/// Vulkan driver is not given yet, even in an image that holds ANV: ANV has
-/// run on no Intel GPU under Stela. Until then its GPU shows the frames
-/// another GPU draws, on the displays wired to it.
+/// xe with the display code it shares with i915, and ANV's admission. ANV is
+/// its Vulkan driver in an image built with `anv` ([`INTEL_VULKAN`]); in any
+/// other its GPU shows the frames another GPU draws, on the displays wired
+/// to it.
 #[cfg(feature = "xe-port")]
 pub static INTEL: GpuStack = GpuStack {
     vendor: Vendor::Intel,
@@ -207,8 +207,20 @@ pub static INTEL: GpuStack = GpuStack {
     #[cfg(feature = "metal")]
     metal: Some(crate::metal::intel::ADMISSION),
     #[cfg(all(feature = "metal-linked", not(test)))]
-    vulkan: None,
+    vulkan: INTEL_VULKAN,
 };
+
+/// ANV, in an image built with `anv`, whose build links it.
+#[cfg(all(feature = "xe-port", feature = "anv", not(test), stela_vulkan_intel))]
+const INTEL_VULKAN: Option<crate::metal::native::Driver> = Some(crate::metal::intel::DRIVER);
+/// No Vulkan driver: an image built without `anv`.
+#[cfg(all(
+    feature = "xe-port",
+    feature = "metal-linked",
+    not(test),
+    not(all(feature = "anv", stela_vulkan_intel))
+))]
+const INTEL_VULKAN: Option<crate::metal::native::Driver> = None;
 
 /// Brings Linux up and registers every kernel driver built into the image,
 /// stopping at the first stage that fails. Linux then matches each presented

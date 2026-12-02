@@ -21,15 +21,15 @@ fn the_complete_bundle_holds_every_recipe_once_by_content() {
     assert_eq!(count, objects.len());
     // The RTL8168H and RTL8168M share a file, as the RTL9151A and RTL9151AS
     // do, and, with the AMD port, amdgpu's `mec` and `mec2` of Raphael and
-    // of Navi 21.
+    // of Navi 21. The Intel port's files are each their own content.
     if Ports::BUILT == Ports::ALL {
         assert_eq!(count + 4, recipes().count());
-        // The recipes' recorded lengths: 121 files, 184.9 MiB.
-        assert_eq!((count, bytes), (121, 193_887_456), "{count} {bytes}");
+        // The recipes' recorded lengths: 149 files, 194.8 MiB.
+        assert_eq!((count, bytes), (149, 204_290_704), "{count} {bytes}");
     }
     if Ports::BUILT == Ports::NONE {
         assert_eq!(count + 2, recipes().count());
-        // Without the AMD port: 88 files, 177.0 MiB.
+        // Without the AMD or Intel port: 88 files, 177.0 MiB.
         assert_eq!((count, bytes), (88, 185_584_904), "{count} {bytes}");
     }
     // The GPU's large images come last, for a volume short of room.
@@ -399,10 +399,11 @@ fn an_exact_binding_wins_over_the_bundle() {
     assert_eq!(image.bytes(), b"abcd");
 }
 
-/// The AMD port named in a Cargo.toml line's feature list.
+/// The GPU ports named in a Cargo.toml line's feature list.
 fn ports_of(line: &str) -> Ports {
     Ports {
         amd: line.contains("amdgpu-port\""),
+        intel: line.contains("xe-port\""),
     }
 }
 
@@ -420,58 +421,91 @@ fn the_boot_images_drivers_and_the_bundle_name_the_same_gpu_ports() {
     let loader = include_str!("../../../Cargo.toml");
     let cli = include_str!("../../../../stela-cli/Cargo.toml");
     // The default image's drivers, the boot's bundle and a default stick's:
-    // no AMD port in any.
+    // no AMD or Intel port in any.
     let drivers = ports_of(line(boot, "stela-drivers = "));
     assert_eq!(drivers, Ports::NONE);
     assert_eq!(ports_of(line(boot, "stela-loader = ")), drivers);
     assert_eq!(ports_of(line(loader, "default = ")), drivers);
-    // An image with amdgpu reads its firmware, and `stela` built with the
-    // port writes it.
-    let amdgpu = line(boot, "amdgpu = ");
-    assert!(amdgpu.contains("\"stela-drivers/amdgpu-port\""), "{amdgpu}");
-    assert!(amdgpu.contains("\"stela-loader/amdgpu-port\""), "{amdgpu}");
-    let port = line(cli, "amdgpu-port = ");
-    assert!(port.contains("\"stela-loader/amdgpu-port\""), "{port}");
+    // An image with a port's driver reads its firmware, and `stela` built
+    // with the port writes it.
+    for (feature, driver, port) in [
+        ("amdgpu = ", "amdgpu-port", "amdgpu-port = "),
+        ("xe = ", "xe-port", "xe-port = "),
+    ] {
+        let image = line(boot, feature);
+        assert!(
+            image.contains(&format!("\"stela-drivers/{driver}\"")),
+            "{image}"
+        );
+        assert!(
+            image.contains(&format!("\"stela-loader/{driver}\"")),
+            "{image}"
+        );
+        let stick = line(cli, port);
+        assert!(
+            stick.contains(&format!("\"stela-loader/{driver}\"")),
+            "{stick}"
+        );
+    }
 }
 
 #[test]
-fn a_build_without_the_amd_port_bundles_none_of_its_firmware() {
-    let theirs = |member: &str| member.starts_with("amdgpu/");
-    let without_port = objects_for(Ports::NONE);
-    assert!(!without_port.is_empty());
-    assert!(without_port.iter().all(|artifact| !theirs(artifact.member)));
-    assert!(
-        families_for(Ports::NONE)
-            .flat_map(|(_, recipes)| recipes.iter())
-            .all(|recipe| !recipe.license.member.contains("amdgpu"))
-    );
-    // Its GPUs select nothing; the rest is as with the port.
-    let functions = [pci(0x1002, 0x13c0, 3), pci(0x10de, 0x2c02, 3)];
-    let without = select_for(&functions, Ports::NONE);
-    assert!(
-        without
-            .wanted
-            .iter()
-            .all(|(artifact, _)| !theirs(artifact.member))
-    );
-    assert!(without.unknown.is_empty());
-    assert!(
-        without
-            .wanted
-            .iter()
-            .any(|(artifact, _)| artifact.member.starts_with("nvidia/"))
-    );
-    let with = select_for(&functions, Ports::ALL);
-    assert!(
-        with.wanted
-            .iter()
-            .any(|(artifact, _)| theirs(artifact.member))
-    );
-    // This build's bundle holds them exactly when it has the port.
-    assert_eq!(
-        objects().iter().any(|artifact| theirs(artifact.member)),
-        Ports::BUILT.amd
-    );
+fn a_build_without_a_gpu_port_bundles_none_of_its_firmware() {
+    // Each port: the directories of its files, a GPU of its vendor the
+    // recipes cover, the notice only its families carry, and whether this
+    // build has it. Intel's display code shares i915's files with xe.
+    let ports: [(&[&str], Pci, &str, bool); 2] = [
+        (
+            &["amdgpu/"],
+            pci(0x1002, 0x13c0, 3),
+            "amdgpu",
+            Ports::BUILT.amd,
+        ),
+        (
+            &["i915/", "xe/"],
+            pci(0x8086, 0x9a49, 3),
+            "i915",
+            Ports::BUILT.intel,
+        ),
+    ];
+    for (directories, gpu, notice, built) in ports {
+        let theirs = |member: &str| directories.iter().any(|prefix| member.starts_with(prefix));
+        let without_port = objects_for(Ports::NONE);
+        assert!(!without_port.is_empty());
+        assert!(without_port.iter().all(|artifact| !theirs(artifact.member)));
+        assert!(
+            families_for(Ports::NONE)
+                .flat_map(|(_, recipes)| recipes.iter())
+                .all(|recipe| !recipe.license.member.contains(notice))
+        );
+        // Its GPUs select nothing; the rest is as with the port.
+        let functions = [gpu, pci(0x10de, 0x2c02, 3)];
+        let without = select_for(&functions, Ports::NONE);
+        assert!(
+            without
+                .wanted
+                .iter()
+                .all(|(artifact, _)| !theirs(artifact.member))
+        );
+        assert!(without.unknown.is_empty());
+        assert!(
+            without
+                .wanted
+                .iter()
+                .any(|(artifact, _)| artifact.member.starts_with("nvidia/"))
+        );
+        let with = select_for(&functions, Ports::ALL);
+        assert!(
+            with.wanted
+                .iter()
+                .any(|(artifact, _)| theirs(artifact.member))
+        );
+        // This build's bundle holds them exactly when it has the port.
+        assert_eq!(
+            objects().iter().any(|artifact| theirs(artifact.member)),
+            built
+        );
+    }
 }
 
 #[test]
@@ -591,10 +625,15 @@ fn a_visible_gpu_or_no_empty_port_reads_no_late_files() {
     // A supported NVIDIA GPU answered: its files only, beside an empty port.
     let desktop = select_for(&[pci(0x10de, 0x2c02, 0x03), port(2)], Ports::NONE);
     assert!(desktop.late.is_empty());
-    // An AMD GPU with pinned files keeps the AMD family out, not NVIDIA's.
+    // An AMD GPU with pinned files keeps the AMD family out; the Intel and
+    // NVIDIA cards that may answer behind the empty port stay late.
     let amd = select_for(&[pci(0x1002, 0x7550, 0x03), port(2)], Ports::ALL);
     let families: Vec<_> = amd.late.iter().map(|late| late.family).collect();
-    assert_eq!(families, ["NVIDIA GSP-RM"]);
+    assert_eq!(families, ["Intel GPU", "NVIDIA GSP-RM"]);
+    // An Intel GPU with pinned files keeps its own family out the same way.
+    let intel = select_for(&[pci(0x8086, 0x46a6, 0x03), port(2)], Ports::ALL);
+    let families: Vec<_> = intel.late.iter().map(|late| late.family).collect();
+    assert_eq!(families, ["AMD GPU", "NVIDIA GSP-RM"]);
     // An NVIDIA chip no recipe covers drives nothing: a second GPU may
     // still answer late.
     let pascal = select_for(&[pci(0x10de, 0x1b80, 0x03), port(2)], Ports::NONE);
@@ -658,17 +697,22 @@ fn late_files_are_read_whole_by_family_within_the_handoffs_room() {
     let functions = [pci(0x8086, 0x46a6, 0x03), port(1)];
     let usb = select(&[]);
     let mut tight = select_for(&functions, Ports::ALL);
+    // The Intel GPU answered, so its files are already wanted and only the
+    // AMD and NVIDIA families can answer behind the empty port.
+    let (selected_files, selected_bytes) = (tight.wanted.len(), tight.bytes());
+    assert!(selected_files > usb.wanted.len());
+    assert_eq!(tight.late[0].family, "AMD GPU");
     let amd = tight.late[0].bytes();
     let amd_files = tight.late[0].files.len();
     // Room for the AMD files but not NVIDIA's: AMD's are taken whole and
     // NVIDIA's left out whole.
     let left = tight.take_late(Room {
-        images: usb.wanted.len() + amd_files + 1,
-        bytes: usb.bytes() + amd + 1,
+        images: selected_files + amd_files + 1,
+        bytes: selected_bytes + amd + 1,
     });
     assert_eq!(left.len(), 1);
     assert_eq!(left[0].family, "NVIDIA GSP-RM");
-    assert_eq!(tight.wanted.len(), usb.wanted.len() + amd_files);
+    assert_eq!(tight.wanted.len(), selected_files + amd_files);
     assert!(
         tight
             .wanted

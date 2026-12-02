@@ -449,3 +449,101 @@ fn a_shipped_image_never_takes_the_memory_cap() {
     let refused = vram_cap(true, true).unwrap_err().to_string();
     assert!(refused.starts_with("STELA_VRAM_CAP_MIB holds"), "{refused}");
 }
+
+#[test]
+fn the_gpu_stacks_of_a_build_are_the_boot_features_that_carry_them() {
+    // Nothing at all, and nouveau with NVK alone.
+    assert!(Gpu::NONE.features().is_empty());
+    assert_eq!(Gpu::NVK.features(), ["nvk"]);
+    // Each vendor's kernel driver alone needs NVK beside it for the Mesa
+    // drivers the claims run with; its Vulkan feature pulls NVK itself.
+    let kernel = |amd, intel| Gpu {
+        nvk: true,
+        amd,
+        intel,
+    };
+    assert_eq!(
+        kernel(Port::Kernel, Port::None).features(),
+        ["nvk", "amdgpu"]
+    );
+    assert_eq!(kernel(Port::None, Port::Kernel).features(), ["nvk", "xe"]);
+    // The vendors compose: one image carries both, each at its own depth.
+    assert_eq!(
+        kernel(Port::Vulkan, Port::Kernel).features(),
+        ["nvk", "radv", "xe"]
+    );
+    assert_eq!(
+        Gpu::SHIPPED.features(),
+        ["nvk", "radv", "anv"],
+        "a shipped image draws on every vendor's GPU"
+    );
+}
+
+#[test]
+fn a_vendors_two_flags_name_its_port_and_neither_hides_the_other() {
+    assert_eq!(Port::chosen(false, false), Port::None);
+    assert_eq!(Port::chosen(true, false), Port::Kernel);
+    assert_eq!(Port::chosen(false, true), Port::Vulkan);
+    // Clap refuses both of a vendor's flags; asking for the Vulkan driver
+    // carries the kernel driver anyway.
+    assert_eq!(Port::chosen(true, true), Port::Vulkan);
+    // A build for this computer that names one vendor leaves the other out
+    // and does not silently take the shipped set.
+    let named = Gpu {
+        nvk: true,
+        amd: Port::None,
+        intel: Port::Kernel,
+    };
+    assert_eq!(named.features(), ["nvk", "xe"]);
+    assert_ne!(named, Gpu::SHIPPED);
+}
+
+/// A release carries every vendor's stack where no flag named one, so the
+/// images that ship are complete without the workflow listing the vendors;
+/// a build for this computer stays at nouveau and NVK. A flag names the
+/// stacks exactly, in a release too, which `--nvidia` alone uses to leave
+/// the heavier stacks out.
+#[test]
+fn a_release_carries_every_vendors_stack_unless_a_flag_names_one() {
+    let chosen = Gpu::chosen;
+    // No flag: everything for a release, nouveau and NVK for this computer.
+    assert_eq!(chosen(false, Port::None, Port::None, true), Gpu::SHIPPED);
+    assert_eq!(chosen(false, Port::None, Port::None, false), Gpu::NVK);
+    // `--nvidia` is how a release asks for nouveau and NVK alone.
+    assert_eq!(chosen(true, Port::None, Port::None, true), Gpu::NVK);
+    // A vendor named in a release leaves the vendors not named out.
+    let amd_only = chosen(false, Port::Vulkan, Port::None, true);
+    assert_eq!(amd_only.features(), ["nvk", "radv"]);
+    assert_eq!(amd_only.intel, Port::None);
+    // Both vendors' kernel drivers in one image, which the single enum of
+    // stacks this replaced could not express.
+    let both = chosen(false, Port::Kernel, Port::Kernel, false);
+    assert_eq!(both.features(), ["nvk", "amdgpu", "xe"]);
+}
+
+#[test]
+fn the_shipped_cli_features_are_the_firmware_ports_of_the_shipped_drivers() {
+    // Each vendor's port in the shipped image has a firmware port in the
+    // `stela` that makes sticks for it.
+    assert_eq!(Gpu::SHIPPED.amd, Port::Vulkan);
+    assert_eq!(Gpu::SHIPPED.intel, Port::Vulkan);
+    assert_eq!(SHIPPED_CLI_FEATURES, ["amdgpu-port", "xe-port"]);
+    // `stela-cli` declares each of them.
+    let manifest = include_str!("../../../crates/stela-cli/Cargo.toml");
+    for feature in SHIPPED_CLI_FEATURES {
+        assert!(
+            manifest
+                .lines()
+                .any(|line| line.starts_with(&format!("{feature} = "))),
+            "stela-cli declares no {feature} feature"
+        );
+    }
+    // The release workflow builds `stela` with exactly this list, so a
+    // released stick holds the files the released image's drivers ask for.
+    let workflow = include_str!("../../../.github/workflows/release.yml");
+    let passed = format!("--features {}", SHIPPED_CLI_FEATURES.join(","));
+    assert!(
+        workflow.contains(&passed),
+        "the release workflow does not pass {passed} to stela-cli"
+    );
+}
