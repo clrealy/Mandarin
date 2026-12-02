@@ -90,6 +90,9 @@ pub fn port(linux: &Linux) -> super::image::Driver {
         Some(&MODULE),
     );
     stela_c_build::linux_build::upstream_warnings(&mut build);
+    for (name, value) in &kbuild.defines {
+        build.define(name, value.as_deref());
+    }
     // As Kbuild builds every profile: Linux relies on the optimizer to drop
     // the calls its configuration disables.
     build.opt_level(2).cargo_metadata(false);

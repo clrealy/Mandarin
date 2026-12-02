@@ -7,6 +7,7 @@
 //! `ifeq ($(CONFIG_<X>),y)`, `ifneq ($(CONFIG_<X>),y)` and `endif`;
 //! `ccflags-y` and `subdir-ccflags-y` (or `-$(CONFIG_<X>)`) appended with
 //! include directories below `$(src)`, `$(srctree)` or at `$(obj)`, with
+//! macro definitions `-D<name>` or `-D<name>=<value>` of a C identifier, with
 //! `-Werror` or with one `$(call cc-option, -W<name>)`; and `<name>-y` or
 //! `<name>-$(CONFIG_<X>)` assigned with `:=` or `+=` from object paths and
 //! `$(<name>-y)` references. A `:=` variable expands its references when
@@ -89,6 +90,8 @@ pub struct Kbuild {
     pub generated_include: bool,
     /// Warning flags the compiler takes when it knows them (`cc-option`).
     pub optional_flags: Vec<String>,
+    /// Macro definitions (`-D<name>` or `-D<name>=<value>`), in order.
+    pub defines: Vec<(String, Option<String>)>,
     /// Whether an enabled option turns warnings into errors.
     pub werror: bool,
     /// Variables without a selector, as written, each `+=` joined by a space.
@@ -256,6 +259,24 @@ impl Kbuild {
         while let Some(word) = words.next() {
             if word == "-Werror" {
                 self.werror = true;
+                continue;
+            }
+            if let Some(definition) = word.strip_prefix("-D") {
+                let (name, value) = match definition.split_once('=') {
+                    Some((name, value)) => (name, Some(value.to_owned())),
+                    None => (definition, None),
+                };
+                let identifier = name
+                    .bytes()
+                    .next()
+                    .is_some_and(|first| first.is_ascii_alphabetic() || first == b'_')
+                    && name
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_');
+                if !identifier {
+                    return Err(format!("unsupported flag {word}"));
+                }
+                self.defines.push((name.to_owned(), value));
                 continue;
             }
             let directory = match word.strip_prefix("-I") {

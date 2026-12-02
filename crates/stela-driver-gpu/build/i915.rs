@@ -95,6 +95,10 @@ pub fn port(linux: &Linux) -> super::image::Driver {
     for flag in &kbuild.optional_flags {
         build.flag_if_supported(flag);
     }
+    // `-DI915`, by which the display code it shares with xe knows its driver.
+    for (name, value) in &kbuild.defines {
+        build.define(name, value.as_deref());
+    }
     build
         .define("CONFIG_DRM_I915", "1")
         .opt_level(2)

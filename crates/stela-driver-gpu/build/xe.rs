@@ -165,6 +165,9 @@ pub fn port(linux: &Linux) -> super::image::Driver {
     for flag in &kbuild.optional_flags {
         build.flag_if_supported(flag);
     }
+    for (name, value) in &kbuild.defines {
+        build.define(name, value.as_deref());
+    }
     // As Kbuild builds every profile: Linux relies on the optimizer to drop
     // the calls its configuration disables.
     build.opt_level(2).cargo_metadata(false);
