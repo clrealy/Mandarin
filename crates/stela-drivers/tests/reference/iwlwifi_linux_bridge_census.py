@@ -25,6 +25,8 @@ CONFIG = [
     "ASSOCIATIVE_ARRAY", "ASYMMETRIC_KEY_TYPE", "X509_CERTIFICATE_PARSER",
     "PKCS7_MESSAGE_PARSER", "SYSTEM_DATA_VERIFICATION",
 ]
+# Valued options core mac80211 reads (sta_info.c, rate.c), at Kconfig's defaults.
+VALUED = {"MAC80211_STA_HASH_MAX_SIZE": "0", "MAC80211_RC_DEFAULT": '"minstrel_ht"'}
 SUBSET = [
     f"{IWL}/iwl-drv.c", f"{IWL}/pcie/drv.c", f"{IWL}/pcie/gen1_2/tx-gen2.c",
     f"{IWL}/pcie/gen1_2/rx.c", f"{IWL}/mvm/mac80211.c", f"{IWL}/mld/mac80211.c",
@@ -32,6 +34,19 @@ SUBSET = [
     "net/wireless/core.c", "net/wireless/reg.c", "net/wireless/nl80211.c",
     "net/core/skbuff.c", "net/core/dev.c", "net/rfkill/core.c",
 ]
+
+
+POLICY = "crates/stela-c-build/src/linux_radio/policy.rs"
+BRIDGE_TREES = (f"{IWL}/", "net/mac80211/", "net/wireless/")
+
+
+def bridge_subset(root):
+    """The radio bridge's pinned iwlwifi, mac80211 and cfg80211 sources, less
+    the certificate source it generates at build time."""
+    text = (root / POLICY).read_text()
+    names = re.findall(r'source: "([^"]+)"', text)
+    return [f"{name}.c" for name in names
+            if name.startswith(BRIDGE_TREES) and not name.endswith("shipped-certs")]
 
 
 def command(args, cwd=None):
@@ -56,8 +71,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--network", required=True, type=Path, help="git-archive source root")
     parser.add_argument("--output", required=True, type=Path, help="new output directory")
-    parser.add_argument("--common-archive", type=Path)
+    parser.add_argument("--common-archive", type=Path, action="append", default=[],
+                        help="an archive of Stela's Linux environment; repeat for each")
+    parser.add_argument("--subset", choices=["sample", "bridge"], default="sample",
+                        help="the bounded sample, or every iwlwifi/mac80211/cfg80211 "
+                             "source the radio bridge pins")
     args = parser.parse_args()
+    subset = SUBSET if args.subset == "sample" else bridge_subset(ROOT)
     linux = ROOT / "third_party/linux"
     compat = ROOT / "crates/stela-linux/src/compat"
     head = command(["git", "rev-parse", "HEAD"], linux).strip()
@@ -85,6 +105,7 @@ def main():
     (out / "generated").mkdir()
     config = (compat / "generated/autoconf.h").read_text() + "\n"
     config += "".join(f"#define CONFIG_{name} 1\n" for name in CONFIG)
+    config += "".join(f"#define CONFIG_{name} {value}\n" for name, value in VALUED.items())
     (out / "generated/autoconf.h").write_text(config)
     wrappers = out / "asm-wrappers"
     for listing, arch, target in [
@@ -120,7 +141,7 @@ def main():
         flags += ["-isystem", str(directory)]
     save(out / "configuration.json", {
         "linux_gitlink": PIN, "patched_head": head, "source_files_verified": source_files,
-        "configuration": CONFIG, "flags": flags,
+        "configuration": CONFIG, "valued": VALUED, "flags": flags,
         "autoconf_sha256": sha(out / "generated/autoconf.h"),
         "compiler": command(["clang", "--version"]).splitlines()[0],
     })
@@ -139,11 +160,13 @@ def main():
         }
 
     with ThreadPoolExecutor(max_workers=6) as pool:
-        rows = list(pool.map(compile_one, SUBSET))
+        rows = list(pool.map(compile_one, subset))
     save(out / "objects.json", rows)
     undefined = {name for row in rows for name in row["undefined"]}
     defined = {name for row in rows for name in row["defined"]}
-    common = symbols(args.common_archive) if args.common_archive else set()
+    common = set()
+    for archive in args.common_archive:
+        common |= symbols(archive)
     traps = set()
     for path in (compat / "kernel").glob("*.c"):
         traps.update(re.findall(r"\bSTELA_UNSUPPORTED\s*\(\s*[^,]+,\s*(\w+)\s*,", path.read_text()))
@@ -153,7 +176,8 @@ def main():
         "present_in_common_including_traps": sorted((undefined - defined) & common),
         "known_traps_referenced": sorted(undefined & traps),
         "remaining_including_other_upstream_objects": sorted(undefined - defined - common),
-        "common_archive_sha256": sha(args.common_archive) if args.common_archive else None,
+        "subset": args.subset,
+        "common_archive_sha256": {str(path): sha(path) for path in args.common_archive},
         "scope": "Undefined names include other uncompiled upstream units, not only implementation gaps; archive presence does not prove an implemented service.",
     })
     for row in rows:
