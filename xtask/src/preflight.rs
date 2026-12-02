@@ -5,6 +5,20 @@ use anyhow::{Result, bail};
 
 /// Every problem at once, or nothing.
 pub fn run() -> Result<()> {
+    report(&problems())
+}
+
+/// What `cargo xtask dist` needs: what [`run`] checks, and the tool the
+/// Intel and AMD Vulkan drivers of a shipped image build with, which the
+/// image's build would otherwise find missing only after hours of LLVM.
+pub fn dist() -> Result<()> {
+    let mut problems = problems();
+    problems.extend(crate::gpu::shipped_drivers_problem());
+    report(&problems)
+}
+
+/// What every build of Stela needs of this computer.
+fn problems() -> Vec<String> {
     let mut problems = Vec::new();
     if let Err(error) = crate::clang::toolset() {
         problems.extend(error.to_string().lines().map(str::to_owned));
@@ -24,7 +38,7 @@ pub fn run() -> Result<()> {
                 .into(),
         );
     }
-    report(&problems)
+    problems
 }
 
 fn report(problems: &[String]) -> Result<()> {
