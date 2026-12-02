@@ -304,11 +304,15 @@ jobs:
           name: stela-efi
           path: efi
 
+      # The firmware ports of the GPU drivers the stela.efi above carries,
+      # so a stick holds the files they ask for (`SHIPPED_CLI_FEATURES` in
+      # xtask/src/boot.rs, which a test keeps one with this line).
       - name: Build stela
         run: |
           export STELA_EFI="$PWD/efi/stela.efi"
           for target in ${{ matrix.targets }}; do
-            cargo build --release --locked -p stela-cli --target "$target"
+            cargo build --release --locked -p stela-cli --target "$target" \
+              --features amdgpu-port,xe-port
           done
           mkdir -p "$ARCHIVE"
           case "$RUNNER_OS" in

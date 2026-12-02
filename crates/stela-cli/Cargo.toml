@@ -17,12 +17,13 @@ path = "src/main.rs"
 
 [features]
 # The AMD GPU port's firmware on the sticks `stela` makes, for a boot image
-# built with amdgpu (`cargo xtask boot build --amdgpu` or `--radv`); a
-# release leaves both out.
+# built with amdgpu (`cargo xtask boot build --amdgpu` or `--radv`). A
+# shipped `stela` has it, since a shipped image carries amdgpu with RADV
+# (`SHIPPED_CLI_FEATURES` in xtask/src/boot.rs).
 amdgpu-port = ["stela-loader/amdgpu-port"]
 # The Intel GPU port's firmware on the sticks `stela` makes, for a boot image
-# built with xe (`cargo xtask boot build --xe` or `--anv`); a release leaves
-# both out.
+# built with xe (`cargo xtask boot build --xe` or `--anv`). A shipped
+# `stela` has it, since a shipped image carries xe with ANV.
 xe-port = ["stela-loader/xe-port"]
 
 [dependencies]

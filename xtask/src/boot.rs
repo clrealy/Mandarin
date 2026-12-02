@@ -114,13 +114,25 @@ enum Scenario {
 
 #[derive(Subcommand)]
 pub enum Command {
-    /// Build `stela.efi` with its NVK GPU stack and guest components.
+    // What the flags below choose is `Gpu::chosen`, and what a release
+    // carries without them is `Gpu::SHIPPED`.
+    /// Build `stela.efi` with its GPU stacks and guest components. With no
+    /// vendor flag a release carries every vendor's stack, as the images
+    /// that ship do, and a build for this computer carries nouveau and NVK
+    /// alone. A vendor flag names the stacks exactly: the flags below
+    /// compose, and a vendor none of them names is left out, of a release
+    /// too.
     Build {
         #[arg(long)]
         release: bool,
         /// Include authored hardware fixtures in the mount.
         #[arg(long)]
         diagnostics: bool,
+        /// Carry nouveau with NVK, NIR and NAK. Naming it alone leaves the
+        /// AMD and Intel stacks out of a release image too, for a smaller
+        /// build on a computer with an NVIDIA GPU.
+        #[arg(long)]
+        nvidia: bool,
         /// Carry amdgpu beside nouveau and the image's Mesa drivers, for a
         /// Radeon RX 9070 (Navi 48) or RX 6800-6950 XT (Navi 21): amdgpu
         /// binds it in the Linux environment.
@@ -510,6 +522,7 @@ pub fn run(command: Command) -> Result<ExitCode> {
         Command::Build {
             release,
             diagnostics,
+            nvidia,
             amdgpu,
             radv,
             xe,
@@ -517,19 +530,13 @@ pub fn run(command: Command) -> Result<ExitCode> {
         } => {
             crate::gpu::fetch::fetch(false)?;
             crate::gpu::build_nvk(crate::gpu::default_jobs())?;
-            let gpu = if radv {
-                crate::gpu::require_vulkan_driver("amd")?;
-                Gpu::Radv
-            } else if amdgpu {
-                Gpu::Amdgpu
-            } else if anv {
-                crate::gpu::require_vulkan_driver("intel")?;
-                Gpu::Anv
-            } else if xe {
-                Gpu::Xe
-            } else {
-                Gpu::Nvk
-            };
+            let gpu = Gpu::chosen(
+                nvidia,
+                Port::chosen(amdgpu, radv),
+                Port::chosen(xe, anv),
+                release,
+            )
+            .require_drivers()?;
             println!("{}", build_for_boot(release, diagnostics, gpu)?.display());
             Ok(ExitCode::SUCCESS)
         }
@@ -537,28 +544,130 @@ pub fn run(command: Command) -> Result<ExitCode> {
     }
 }
 
+/// `cargo xtask dist`'s image: a release, so every vendor's stack
+/// ([`Gpu::SHIPPED`]), whose Vulkan drivers must be in the image.
 pub fn build(release: bool) -> Result<PathBuf> {
     crate::gpu::build_nvk(crate::gpu::default_jobs())?;
-    build_with_diagnostics(release, false, Gpu::Nvk)
+    let gpu = Gpu::chosen(false, Port::None, Port::None, release).require_drivers()?;
+    build_with_diagnostics(release, false, gpu)
 }
 
-/// The GPU drivers a `stela.efi` carries beyond its Linux environment.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Gpu {
-    /// None: nouveau binds nothing without NVK.
+/// What a `stela.efi` carries for one vendor's GPUs beside nouveau. Each
+/// vendor's is chosen on its own, so an image can carry several.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Port {
+    /// Not carried: the vendor's GPUs are left as the firmware set them.
     None,
-    /// NVK, NIR and NAK over nouveau, from `cargo xtask gpu nvk`.
-    Nvk,
-    /// amdgpu beside NVK: the GPU claims run in an image with the Mesa
-    /// drivers.
-    Amdgpu,
-    /// amdgpu with RADV, ACO and NIR among the image's Mesa drivers.
-    Radv,
-    /// xe beside NVK: the GPU claims run in an image with the Mesa drivers.
-    Xe,
-    /// xe with ANV, BRW and NIR among the image's Mesa drivers.
-    Anv,
+    /// The kernel driver alone. It binds the GPU and drives the displays
+    /// wired to it, which show the frames another GPU drew.
+    Kernel,
+    /// The kernel driver with the Mesa Vulkan driver that backs the Metal
+    /// device over it, which the image must hold.
+    Vulkan,
 }
+
+impl Port {
+    /// The port a vendor's two flags ask for.
+    fn chosen(kernel: bool, vulkan: bool) -> Self {
+        match (kernel, vulkan) {
+            (_, true) => Port::Vulkan,
+            (true, false) => Port::Kernel,
+            (false, false) => Port::None,
+        }
+    }
+}
+
+/// The GPU stacks a `stela.efi` carries beyond its Linux environment.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Gpu {
+    /// NVK, NIR and NAK over nouveau, from `cargo xtask gpu nvk`. Without
+    /// it nouveau binds nothing and no vendor's port is carried.
+    nvk: bool,
+    /// amdgpu, and RADV with ACO and NIR over it.
+    amd: Port,
+    /// xe with the display code it shares with i915, and ANV with BRW and
+    /// NIR over it.
+    intel: Port,
+}
+
+impl Gpu {
+    /// No GPU stack at all: nouveau binds nothing without NVK.
+    const NONE: Self = Self {
+        nvk: false,
+        amd: Port::None,
+        intel: Port::None,
+    };
+    /// nouveau and NVK alone, what a build for this computer carries unless
+    /// a vendor's flag asks for more.
+    const NVK: Self = Self {
+        nvk: true,
+        ..Self::NONE
+    };
+    /// What the images that ship carry: every vendor's kernel driver with
+    /// its Vulkan driver, so a released `stela.efi` draws on an NVIDIA, AMD
+    /// or Intel GPU rather than only showing another's frames. The release
+    /// workflow's `--release` build and `cargo xtask dist` both take this,
+    /// and `stela` carries the matching firmware ports
+    /// ([`SHIPPED_CLI_FEATURES`]).
+    const SHIPPED: Self = Self {
+        nvk: true,
+        amd: Port::Vulkan,
+        intel: Port::Vulkan,
+    };
+
+    /// The stacks to build: the vendors' flags, or, where no flag named a
+    /// vendor, everything for a release and nouveau with NVK otherwise.
+    /// `nvidia` names nouveau and NVK, which every image that carries a
+    /// vendor's port has anyway; naming it alone is how a release leaves
+    /// the others out. What it chooses is not yet known to be buildable:
+    /// [`Self::require_drivers`] asks that.
+    fn chosen(nvidia: bool, amd: Port, intel: Port, release: bool) -> Self {
+        let named = nvidia || (amd, intel) != (Port::None, Port::None);
+        match (named, release) {
+            (true, _) => Self {
+                nvk: true,
+                amd,
+                intel,
+            },
+            (false, true) => Self::SHIPPED,
+            (false, false) => Self::NVK,
+        }
+    }
+
+    /// Asks that every Vulkan driver these stacks need be in the image,
+    /// naming the first that is not. NVK always is; a vendor's is built
+    /// only where the host had the tools its build runs.
+    fn require_drivers(self) -> Result<Self> {
+        for (port, driver) in [(self.amd, "amd"), (self.intel, "intel")] {
+            if port == Port::Vulkan {
+                crate::gpu::require_vulkan_driver(driver)?;
+            }
+        }
+        Ok(self)
+    }
+
+    /// The `stela-boot` features that carry these stacks, in one list.
+    fn features(self) -> Vec<&'static str> {
+        let mut features = Vec::new();
+        if self.nvk {
+            features.push("nvk");
+        }
+        for (port, kernel, vulkan) in [(self.amd, "amdgpu", "radv"), (self.intel, "xe", "anv")] {
+            match port {
+                Port::None => {}
+                Port::Kernel => features.push(kernel),
+                Port::Vulkan => features.push(vulkan),
+            }
+        }
+        features
+    }
+}
+
+/// The `stela-cli` features a shipped `stela` is built with: the firmware
+/// ports of the drivers [`Gpu::SHIPPED`] carries, so the sticks it makes
+/// hold the files those drivers ask for. The release workflow passes these
+/// and a test keeps it and this list one.
+pub const SHIPPED_CLI_FEATURES: [&str; 2] = ["amdgpu-port", "xe-port"];
 
 fn build_for_boot(release: bool, diagnostics: bool, gpu: Gpu) -> Result<PathBuf> {
     let built = build_with_diagnostics(release, diagnostics, gpu)?;
@@ -612,23 +721,9 @@ fn build_with_diagnostics(release: bool, diagnostics: bool, gpu: Gpu) -> Result<
     if diagnostics {
         command.args(["--features", "diagnostics"]);
     }
-    match gpu {
-        Gpu::None => {}
-        Gpu::Nvk => {
-            command.args(["--features", "nvk"]);
-        }
-        Gpu::Amdgpu => {
-            command.args(["--features", "nvk,amdgpu"]);
-        }
-        Gpu::Radv => {
-            command.args(["--features", "radv"]);
-        }
-        Gpu::Xe => {
-            command.args(["--features", "nvk,xe"]);
-        }
-        Gpu::Anv => {
-            command.args(["--features", "anv"]);
-        }
+    let stacks = gpu.features();
+    if !stacks.is_empty() {
+        command.args(["--features", &stacks.join(",")]);
     }
     // A test build that holds the Metal device to that much device memory.
     if vram_cap(
@@ -804,7 +899,7 @@ fn launch(arguments: Run) -> Result<ExitCode> {
     let attached = storage_disks(&arguments.storage_disk, &arguments.storage_serial)?;
     let image = match &arguments.image {
         Some(image) => image.clone(),
-        None => build_for_boot(true, true, Gpu::None)?,
+        None => build_for_boot(true, true, Gpu::NONE)?,
     };
     let paths = storage::Paths::new(arguments.output.clone());
     if paths.output.exists() {

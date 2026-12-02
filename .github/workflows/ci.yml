@@ -106,3 +106,9 @@ jobs:
 
       - name: Test
         run: cargo test --locked -p stela-cli --lib
+
+      # The features a shipped `stela` is built with, so the firmware a
+      # released stick holds is checked here and not first in a release
+      # (`SHIPPED_CLI_FEATURES` in xtask/src/boot.rs).
+      - name: Test the shipped firmware ports
+        run: cargo test --locked -p stela-cli --lib --features amdgpu-port,xe-port

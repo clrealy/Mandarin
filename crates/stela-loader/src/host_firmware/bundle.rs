@@ -33,12 +33,14 @@ pub const TARGET: driver::Target<'static> = driver::Target {
 };
 
 /// Which GPU ports a build runs, and so whose firmware its bundle holds:
-/// the AMD port (amdgpu) and the Intel port (xe), which a release leaves
-/// out with their drivers. The boot image enables this crate's
-/// `amdgpu-port` and `xe-port` exactly where it enables amdgpu and xe
+/// the AMD port (amdgpu) and the Intel port (xe), which an image carries
+/// beside nouveau. The boot image enables this crate's `amdgpu-port` and
+/// `xe-port` exactly where it enables amdgpu and xe
 /// (`crates/stela-boot/Cargo.toml`), and `stela` where it is built with
-/// them (`crates/stela-cli/Cargo.toml`), so a default stick holds the files
-/// of the default image's drivers and no others.
+/// them (`crates/stela-cli/Cargo.toml`), so a stick holds the files of its
+/// own image's drivers and no others. The images that ship carry every
+/// vendor's, so a released `stela` has both ports ([`Ports::ALL`]); a build
+/// for one computer may have neither.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Ports {
     pub amd: bool,
@@ -51,12 +53,13 @@ impl Ports {
         amd: cfg!(feature = "amdgpu-port"),
         intel: cfg!(feature = "xe-port"),
     };
-    /// A build without the AMD or Intel port, as a release is.
+    /// A build with neither the AMD nor the Intel port: nouveau's GPUs
+    /// alone, as a build that names no vendor is.
     pub const NONE: Self = Self {
         amd: false,
         intel: false,
     };
-    /// A build with every port.
+    /// A build with every port, as the images that ship are.
     pub const ALL: Self = Self {
         amd: true,
         intel: true,
