@@ -1,13 +1,16 @@
 #[cfg(feature = "amdgpu-port")]
 #[path = "build/amdgpu.rs"]
 mod amdgpu;
+#[cfg(feature = "i915-port")]
+#[path = "build/i915.rs"]
+mod i915;
 #[cfg(feature = "linux-drm")]
 #[path = "build/image.rs"]
 mod image;
 #[cfg(feature = "linux-drm")]
 #[path = "build/imports.rs"]
 mod imports;
-#[cfg(any(feature = "nouveau-port", feature = "xe-port"))]
+#[cfg(any(feature = "nouveau-port", feature = "xe-port", feature = "i915-port"))]
 #[path = "build/kbuild.rs"]
 mod kbuild;
 #[cfg(feature = "linux-kernel")]
@@ -80,6 +83,8 @@ fn main() {
             xe::port(&linux),
             #[cfg(feature = "amdgpu-port")]
             amdgpu::port(&linux),
+            #[cfg(feature = "i915-port")]
+            i915::port(&linux),
         ];
         image::link(&linux, drivers);
     }

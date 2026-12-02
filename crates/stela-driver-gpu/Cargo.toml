@@ -30,6 +30,11 @@ amdgpu-port = ["linux-drm"]
 # Intel's xe with the display code it shares with i915, compiled unchanged;
 # no boot starts it yet.
 xe-port = ["linux-drm"]
+# i915, compiled unchanged to size its port for the Gen9 GPUs xe does not
+# drive: a measurement, not a driver. It records each source that does not
+# compile and fails the image's import check with every kernel service the
+# rest reach. xe's display code is i915's, so build it without `xe-port`.
+i915-port = ["linux-drm"]
 # Stela's Metal device over the internal Vulkan boundary; no Vulkan driver.
 metal = ["dep:stela-contracts"]
 # The Metal device's native backend over a loaded Vulkan driver (NVK).
