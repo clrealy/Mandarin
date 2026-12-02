@@ -11,12 +11,18 @@
 //! `-Werror` or with one `$(call cc-option, -W<name>)`; and `<name>-y` or
 //! `<name>-$(CONFIG_<X>)` assigned with `:=` or `+=` from object paths and
 //! `$(<name>-y)` references. A `:=` variable expands its references when
-//! assigned, as Make's simply expanded variables do; a reference in a
-//! recursively expanded variable is refused.
+//! assigned, as Make's simply expanded variables do. A recursively expanded
+//! one keeps them and expands them where it is used, with each variable's
+//! final value, as Make does: [`Kbuild::objects`] expands them. A reference
+//! to an undefined variable, or one that leads back to its own variable, is
+//! refused.
 //!
 //! A variable without a selector and a rule with its recipe are not
 //! evaluated: they are kept as written in [`Kbuild::definitions`] and
 //! [`Kbuild::rules`], and the driver's build refuses any it does not carry out.
+//! A selector is Kbuild's `y`, `m`, `n` or a `$(...)` reference, of which
+//! `y` and `$(CONFIG_<X>)` are taken; a name whose part after its last hyphen
+//! is none of them, such as i915's `no-header-test`, has no selector.
 use std::{
     collections::BTreeMap,
     fs,
@@ -70,6 +76,15 @@ enum Flavor {
     Recursive,
 }
 
+/// One word of an object list: an object path, or, in a recursively
+/// expanded variable, a reference to another list, expanded where the
+/// variable is used.
+#[derive(Clone)]
+enum Word {
+    Object(String),
+    Reference(String),
+}
+
 /// A rule as its makefile writes it. Nothing here runs a recipe.
 #[derive(Debug, PartialEq)]
 pub struct Rule {
@@ -81,7 +96,7 @@ pub struct Rule {
 /// What a driver's makefiles define: its object lists and include paths.
 #[derive(Default)]
 pub struct Kbuild {
-    variables: BTreeMap<String, (Flavor, Vec<String>)>,
+    variables: BTreeMap<String, (Flavor, Vec<Word>)>,
     /// `ccflags-y` include directories in the driver's tree, in order.
     pub includes: Vec<PathBuf>,
     /// Include directories below the kernel's source tree (`$(srctree)`).
@@ -117,12 +132,51 @@ impl Kbuild {
         Ok(kbuild)
     }
 
-    /// The objects of `<name>-y`, as paths below the source directory.
-    pub fn objects(&self, name: &str) -> Result<&[String], String> {
-        self.variables
-            .get(&format!("{name}-y"))
-            .map(|(_, objects)| objects.as_slice())
-            .ok_or_else(|| format!("Kbuild defines no {name}-y"))
+    /// The objects of `<name>-y`, as paths below the source directory, its
+    /// references expanded with each variable's final value.
+    pub fn objects(&self, name: &str) -> Result<Vec<String>, String> {
+        let key = format!("{name}-y");
+        if !self.variables.contains_key(&key) {
+            return Err(format!("Kbuild defines no {key}"));
+        }
+        let mut objects = Vec::new();
+        self.expand(&key, &mut Vec::new(), &mut objects)?;
+        Ok(objects)
+    }
+
+    /// Appends the objects of `key`, expanding each reference it holds in
+    /// turn. `through` names the variables whose references led here.
+    fn expand(
+        &self,
+        key: &str,
+        through: &mut Vec<String>,
+        objects: &mut Vec<String>,
+    ) -> Result<(), String> {
+        if through.iter().any(|seen| seen == key) {
+            return Err(format!(
+                "{key} refers back to itself through {}",
+                through.join(", ")
+            ));
+        }
+        if through.len() > MAX_DEPTH {
+            return Err(format!("{key} nests references past Kbuild's bounds"));
+        }
+        let (_, words) = self
+            .variables
+            .get(key)
+            .ok_or_else(|| match through.last() {
+                Some(referrer) => format!("{referrer} refers to undefined {key}"),
+                None => format!("Kbuild defines no {key}"),
+            })?;
+        through.push(key.to_owned());
+        for word in words {
+            match word {
+                Word::Object(object) => objects.push(object.clone()),
+                Word::Reference(reference) => self.expand(reference, through, objects)?,
+            }
+        }
+        through.pop();
+        Ok(())
     }
 
     fn include(
@@ -323,15 +377,19 @@ impl Kbuild {
                 .and_then(|word| word.strip_suffix(')'))
             {
                 if flavor == Flavor::Recursive {
-                    return Err(format!("{key} refers to {reference} without :="));
+                    // Expanded where the variable is used, with the final value.
+                    values.push(Word::Reference(reference.to_owned()));
+                    continue;
                 }
-                let (_, referenced) = self
-                    .variables
-                    .get(reference)
-                    .ok_or_else(|| format!("{key} refers to undefined {reference}"))?;
-                values.extend(referenced.iter().cloned());
+                // Expanded now, with the value it has here.
+                if !self.variables.contains_key(reference) {
+                    return Err(format!("{key} refers to undefined {reference}"));
+                }
+                let mut expanded = Vec::new();
+                self.expand(reference, &mut Vec::new(), &mut expanded)?;
+                values.extend(expanded.into_iter().map(Word::Object));
             } else if word.ends_with(".o") && !word.contains('$') && !word.contains("..") {
-                values.push((*word).to_owned());
+                values.push(Word::Object((*word).to_owned()));
             } else {
                 return Err(format!("{key} holds {word}, which is no object"));
             }
@@ -442,17 +500,26 @@ impl<'a> Statement<'a> {
                     .bytes()
                     .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
         };
+        let define = || Statement::Define {
+            name: target,
+            append: matches!(operator, Operator::Append),
+            value,
+        };
         let Some((name, selector)) = target.rsplit_once('-') else {
             return if identifier(target) {
-                Ok(Statement::Define {
-                    name: target,
-                    append: matches!(operator, Operator::Append),
-                    value,
-                })
+                Ok(define())
             } else {
                 Err(format!("unsupported target {target}"))
             };
         };
+        if !matches!(selector, "y" | "m" | "n") && !selector.starts_with("$(") {
+            // No selector: a variable with hyphens in its name.
+            return if target.split('-').all(identifier) {
+                Ok(define())
+            } else {
+                Err(format!("unsupported target {target}"))
+            };
+        }
         let condition = match selector {
             "y" => None,
             selector => Some(
