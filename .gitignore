@@ -1,7 +1,7 @@
 /target/
 /crates/*/target/
 /*.rcgu.o
-/.stela/
+/.mandarin/
 /.tools
 *.ipsw
 *.dmg

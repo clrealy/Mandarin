@@ -153,8 +153,8 @@ index f61e5f2a19c102d9a350b89451005161ed7c35fc..eb5f4657f0f8fea410db74ed068d2bbb
  #include <asm/mmu_context.h>
  #include <asm/pgalloc.h>
  
-+#ifdef CONFIG_STELA
-+#include <stela/linux.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/linux.h>
 +#endif
 +
  #include "fork_mm.h"
@@ -195,11 +195,11 @@ index f61e5f2a19c102d9a350b89451005161ed7c35fc..eb5f4657f0f8fea410db74ed068d2bbb
 +{
 +	uprobe_free_utask(tsk);
 +
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	/* Native continuations retain their host segment state. Linux currently
 +	 * owns no user address space or clear-child-tid word in this profile. */
 +	if (!(tsk->flags & PF_KTHREAD) || mm || tsk->clear_child_tid)
-+		stela_linux_fatal("user address-space release needs a native owner");
++		mandarin_linux_fatal("user address-space release needs a native owner");
 +#else
 +	/* Get rid of any cached register state */
 +	deactivate_mm(tsk, mm);

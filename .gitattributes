@@ -1,5 +1,5 @@
 # Preserve upstream/checksummed bytes on Windows as on Unix.
 third_party/mbedtls/** -text
-crates/stela-tls/tests/fixtures/** -text
-guest/stela-app/*.sh text eol=lf
-crates/stela-cli/src/setup/firmware/notices/** -text
+crates/mandarin-tls/tests/fixtures/** -text
+guest/mandarin-app/*.sh text eol=lf
+crates/mandarin-cli/src/setup/firmware/notices/** -text

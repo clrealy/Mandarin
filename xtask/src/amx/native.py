@@ -24,7 +24,7 @@ EXTRA_PINS = {
     "test.c": "cdb919d1e5af2bbae190334a45b027bacd95988fd0a9c9f0c9e6b70128212168",
     "aarch64.h": "b4014d2eef73df15112783ce84cd326a09f68e762fe44241e2e692246713f38b",
 }
-PREFIX = "/tmp/stela-cpu-reference-20261021"
+PREFIX = "/tmp/mandarin-cpu-reference-20261021"
 
 
 def sha(data):

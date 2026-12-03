@@ -83,47 +83,47 @@ const FUNCTIONS_LEFT_OUT: [(&str, &str); 21] = [
     ),
     (
         "interleave",
-        "needs a GPU family the M1 Pro reference lacks and Stela does not claim",
+        "needs a GPU family the M1 Pro reference lacks and Mandarin does not claim",
     ),
     (
         "deinterleave",
-        "needs a GPU family the M1 Pro reference lacks and Stela does not claim",
+        "needs a GPU family the M1 Pro reference lacks and Mandarin does not claim",
     ),
     (
         "yield_simdgroup",
-        "needs GPU family 11, which the M1 Pro reference lacks and Stela does not claim",
+        "needs GPU family 11, which the M1 Pro reference lacks and Mandarin does not claim",
     ),
     (
         "atomic_wait_simdgroup",
-        "needs a GPU family the M1 Pro reference lacks and Stela does not claim",
+        "needs a GPU family the M1 Pro reference lacks and Mandarin does not claim",
     ),
     (
         "atomic_wait_explicit_simdgroup",
-        "needs a GPU family the M1 Pro reference lacks and Stela does not claim",
+        "needs a GPU family the M1 Pro reference lacks and Mandarin does not claim",
     ),
     (
         "atomic_wait_value_simdgroup",
-        "needs a GPU family the M1 Pro reference lacks and Stela does not claim",
+        "needs a GPU family the M1 Pro reference lacks and Mandarin does not claim",
     ),
     (
         "atomic_wait_value_explicit_simdgroup",
-        "needs a GPU family the M1 Pro reference lacks and Stela does not claim",
+        "needs a GPU family the M1 Pro reference lacks and Mandarin does not claim",
     ),
     (
         "atomic_notify_one_simdgroup",
-        "needs a GPU family the M1 Pro reference lacks and Stela does not claim",
+        "needs a GPU family the M1 Pro reference lacks and Mandarin does not claim",
     ),
     (
         "atomic_notify_all_simdgroup",
-        "needs a GPU family the M1 Pro reference lacks and Stela does not claim",
+        "needs a GPU family the M1 Pro reference lacks and Mandarin does not claim",
     ),
     (
         "atomic_wait_with_predicate_explicit_simdgroup",
-        "needs a GPU family the M1 Pro reference lacks and Stela does not claim",
+        "needs a GPU family the M1 Pro reference lacks and Mandarin does not claim",
     ),
     (
         "critical_section",
-        "needs GPU family 11, which the M1 Pro reference lacks and Stela does not claim",
+        "needs GPU family 11, which the M1 Pro reference lacks and Mandarin does not claim",
     ),
     (
         "pack",

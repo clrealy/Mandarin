@@ -1,6 +1,6 @@
 //! AMX model fidelity: run the corsix/amx C emulator for a selected
 //! semantic generation with FPCR.DN, on QEMU's AArch64 `virt` CPU, and compare every
-//! step with Stela's Rust model.
+//! step with Mandarin's Rust model.
 //!
 //! QEMU has no AMX, so this checks the port against corsix's hardware-compared
 //! emulator, not against Apple hardware. Operands follow corsix `test.c`:
@@ -12,16 +12,16 @@ pub mod kernels;
 use crate::tools::{exec, root, wait};
 use anyhow::{Context, Result, bail, ensure};
 use clap::{Args, ValueEnum};
+use mandarin_compiler::amx::{
+    AmxOperation, AmxRegisters, Generation,
+    model::{self, AmxMemory, MemoryFault},
+    state::REGISTER_BYTES,
+};
 use sha2::{Digest, Sha256};
 use std::{
     fs,
     path::{Path, PathBuf},
     process::{Command, Stdio},
-};
-use stela_compiler::amx::{
-    AmxOperation, AmxRegisters, Generation,
-    model::{self, AmxMemory, MemoryFault},
-    state::REGISTER_BYTES,
 };
 
 const DRIVER: &str = include_str!("amx/reference.c");
@@ -622,7 +622,7 @@ fn build_reference(corsix: &Path, generation: Generation) -> Result<Vec<u8>> {
             Command::new(&clang)
                 .args([CLANG_TARGET, ARCHITECTURE, "-O2", "-ffreestanding"])
                 .arg(format!(
-                    "-DSTELA_AMX_VER={}",
+                    "-DMANDARIN_AMX_VER={}",
                     generation.reference_version()
                 ))
                 // QEMU treats MMU-off data accesses as Device memory.

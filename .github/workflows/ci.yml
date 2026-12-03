@@ -1,6 +1,6 @@
 # What a push to main or a pull request must pass: the format of every crate,
 # and the lint and unit tests of the mandarin command on Linux, Windows and macOS.
-# None needs a built stela.efi: build.rs only embeds one when STELA_EFI names
+# None needs a built mandarin.efi: build.rs only embeds one when MANDARIN_EFI names
 # it, so this stays far cheaper than the release workflow.
 name: ci
 
@@ -45,7 +45,7 @@ jobs:
         run: |
           # Every crate, as cargo xtask check formats them.
           cargo fmt --all -- --check
-          for crate in crates/stela-boot crates/stela-mesa crates/stela-mesa/std; do
+          for crate in crates/mandarin-boot crates/mandarin-mesa crates/mandarin-mesa/std; do
             cargo fmt --manifest-path "$crate/Cargo.toml" -- --check
           done
 
@@ -102,13 +102,13 @@ jobs:
           clang --version | head -1
 
       - name: Clippy
-        run: cargo clippy --locked -p stela-cli --all-targets -- -D warnings
+        run: cargo clippy --locked -p mandarin-cli --all-targets -- -D warnings
 
       - name: Test
-        run: cargo test --locked -p stela-cli --lib
+        run: cargo test --locked -p mandarin-cli --lib
 
       # The features a shipped `mandarin` is built with, so the firmware a
       # released stick holds is checked here and not first in a release
       # (`SHIPPED_CLI_FEATURES` in xtask/src/boot.rs).
       - name: Test the shipped firmware ports
-        run: cargo test --locked -p stela-cli --lib --features amdgpu-port,xe-port
+        run: cargo test --locked -p mandarin-cli --lib --features amdgpu-port,xe-port

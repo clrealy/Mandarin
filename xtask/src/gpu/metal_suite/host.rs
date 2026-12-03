@@ -285,7 +285,7 @@ fn two_plane(plan: &mut Plan, library: &str, rng: &mut Random) {
 /// 1/2048 and clamped. The 8-bit 500 over a '420v' surface is here too,
 /// since its range also follows the surface. A linear sample at the
 /// centre agrees with the read to within a step of each component, as
-/// the conversion scales it: filtering keeps the fraction, and Stela's
+/// the conversion scales it: filtering keeps the fraction, and Mandarin's
 /// samples also take the share of a step the words' low bits hold.
 fn two_plane_ten_bit(plan: &mut Plan, library: &str, rng: &mut Random) {
     let (w, h) = (16usize, 8usize);
@@ -1134,7 +1134,7 @@ fn queries(plan: &mut Plan, library: &str, rng: &mut Random) {
             .output(Output::exact("gpu_times", Dtype::U64, u32s(&[1, 1])).set("derive", "ordered"))
             .output(Output::exact("props", Dtype::U32, u32s(&[1; 20]))),
     );
-    let install = "@executable_path/stela_suite_dynamic.metallib";
+    let install = "@executable_path/mandarin_suite_dynamic.metallib";
     // Its install name, then the install name of it serialized and loaded.
     let mut name = format!("{install}\n{install}").into_bytes();
     name.resize(128, 0);

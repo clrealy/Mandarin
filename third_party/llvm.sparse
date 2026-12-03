@@ -1,4 +1,4 @@
-# LLVM as the AIR compiler links it in stela.efi, its build and libc++.
+# LLVM as the AIR compiler links it in mandarin.efi, its build and libc++.
 /llvm/include/
 /llvm/lib/
 !/llvm/lib/Target/*/

@@ -991,7 +991,7 @@ index 0000000000000000000000000000000000000000..1e582acaa89e8d47fc8771b06fa2f2b9
 +}
 +EXPORT_SYMBOL(kill_fasync);
 +
-+#ifndef CONFIG_STELA
++#ifndef CONFIG_MANDARIN
 +static
 +#endif
 +int __init fcntl_init(void)
@@ -1021,7 +1021,7 @@ index a07031fd4ae242cdbec1afee31ecc3b3b35330bf..7e9e0584fa7842b53279247bd1540246
  extern void __init inode_init_early(void);
  extern void __init files_init(void);
  extern void __init files_maxfiles_init(void);
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +int __init fcntl_init(void);
 +#endif
  

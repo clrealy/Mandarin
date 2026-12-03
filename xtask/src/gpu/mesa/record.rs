@@ -1,11 +1,11 @@
-//! Typed probe records: the one machine-readable output of Stela's compiler
+//! Typed probe records: the one machine-readable output of Mandarin's compiler
 //! probes, written by `gpu/compiler/tests/probe_report.h`.
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
-const PREFIX: &str = "STELA_RECORD ";
+const PREFIX: &str = "MANDARIN_RECORD ";
 
 type Facts = Map<String, Value>;
 

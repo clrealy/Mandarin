@@ -1,4 +1,4 @@
-// Stela's system-mode test kernel: a flat, position-independent AArch64 image
+// Mandarin's system-mode test kernel: a flat, position-independent AArch64 image
 // loaded anywhere in the first 32 MiB of guest DRAM and entered at EL2h with
 // the MMU off and DAIF masked, as the kernelcache is. It first makes itself a
 // VHE host, as XNU does: HCR_EL2.E2H makes the EL1 register names below reach
@@ -13,7 +13,7 @@
 // while the virtual timer's FIQ switches between them. After SWITCHES switches it
 // disables the timer, leaves its results in X0-X7 and waits with nothing able
 // to wake it:
-//   x0 = 0x5354454c41204f4b ("STELA OK"), or 0xbad for an unexpected exception
+//   x0 = 0x5354454c41204f4b ("MANDARIN OK"), or 0xbad for an unexpected exception
 //   x1, x2 = SVCs made by task A and task B
 //   x3 = timer switches
 //   x4, x5 = ESR and FAR of the EL2 data abort
@@ -37,7 +37,7 @@
 .set TEST_PAGES, 0x20c000
 // ASID 2's tables: level 1, 2 and 3.
 .set TABLES_2, (TABLES + 0x14000)
-// Outside both translation ranges, and the host address of the Stela window
+// Outside both translation ranges, and the host address of the Mandarin window
 // (PML5 entry 64), which must fault like any other.
 .set WINDOW_VA, 0x0040000000000000
 .set SWITCHES, 6
@@ -425,7 +425,7 @@ finish:
 .ltorg
 
 banner:
-    .asciz "STELA TEST KERNEL: MMU ON, UART MMIO\n"
+    .asciz "MANDARIN TEST KERNEL: MMU ON, UART MMIO\n"
 .balign 4
 
 // The vector table, VBAR_EL2's under E2H; only the expected entries are

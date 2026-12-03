@@ -2,7 +2,7 @@
 //! (`SysReg_xml_A_profile`): AARCHMRS leaves every reset empty and the ASL's
 //! `AArch64_ResetControlRegisters` is IMPLEMENTATION DEFINED, so this is the
 //! only machine-readable source. Only derived facts (each field's value under
-//! the profile) leave this module; the archive and Arm's prose stay in `.stela`.
+//! the profile) leave this module; the archive and Arm's prose stay in `.mandarin`.
 //!
 //! A field's `field_reset` of type Warm or Cold applies at the engine's reset,
 //! which is a Cold reset and so also a Warm one; a Warm reset alone, which
@@ -10,7 +10,7 @@
 //! The activity monitors' own reset (type AMU) is neither. Conditional resets name the
 //! highest implemented EL, EL3 or a feature, all decided by the profile; a
 //! reset whose conditions all fail does not apply. Architecturally UNKNOWN
-//! values read 0 (Stela's choice), and IMPLEMENTATION DEFINED ones take the
+//! values read 0 (Mandarin's choice), and IMPLEMENTATION DEFINED ones take the
 //! choices in [`IMPLEMENTATION_DEFINED`].
 use super::expression::Profile;
 use super::page::{Element, Node, parse};

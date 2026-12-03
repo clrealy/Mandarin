@@ -20,7 +20,7 @@ use std::{
     thread,
 };
 
-pub const BOOT_MANIFEST: &str = "crates/stela-boot/Cargo.toml";
+pub const BOOT_MANIFEST: &str = "crates/mandarin-boot/Cargo.toml";
 pub const BOOT_TARGET: &str = "x86_64-unknown-uefi";
 pub const BOOT_TARGET_DIR: &str = "target/boot";
 /// `.cargo/config.toml`'s flags for [`BOOT_TARGET`]: the soft-float target
@@ -32,10 +32,10 @@ const BOOT: [&str; 2] = ["--manifest-path", BOOT_MANIFEST];
 /// until `gpu nvk` runs.
 const FORMATTED_APART: [&str; 3] = [
     BOOT_MANIFEST,
-    "crates/stela-mesa/Cargo.toml",
-    "crates/stela-mesa/std/Cargo.toml",
+    "crates/mandarin-mesa/Cargo.toml",
+    "crates/mandarin-mesa/std/Cargo.toml",
 ];
-/// The other hosts Stela ships for, with the packages Clippy checks there
+/// The other hosts Mandarin ships for, with the packages Clippy checks there
 /// without linking: macOS compiles installer and native preparation tools,
 /// Windows the installer, and Apple silicon the isolated GPU maintenance
 /// executable. The development tasks stay on this host.
@@ -46,12 +46,12 @@ const CROSS: [(&str, &[&str]); 3] = [
     ),
     (
         "x86_64-pc-windows-msvc",
-        &["--all-targets", "-p", "stela-cli"],
+        &["--all-targets", "-p", "mandarin-cli"],
     ),
     // Keep the ARM maintenance executable independent of the x86 engine.
     (
         "aarch64-apple-darwin",
-        &["--all-targets", "-p", "stela-gpu-maintenance"],
+        &["--all-targets", "-p", "mandarin-gpu-maintenance"],
     ),
 ];
 const CROSS_TARGET_DIR: &str = "target/cross";
@@ -78,23 +78,23 @@ pub fn run(fix: bool, low_memory: bool) -> Result<()> {
         // Cargo caps Clippy lints on dependencies of the boot package.
         // Select each canonical hardware-data, execution and device owner
         // so its freestanding-only branches are checked directly.
-        uefi(["-p", "stela-driver-core", "--no-default-features"]),
-        uefi(["-p", "stela-soc-data", "--no-default-features"]),
-        uefi(["-p", "stela-engine", "--no-default-features"]),
-        uefi(["-p", "stela-soc", "--no-default-features"]),
-        uefi(["-p", "stela-runtime", "--no-default-features"]),
-        uefi(["-p", "stela-tls", "--no-default-features"]),
-        uefi(["-p", "stela-boot-core", "--features", "native-acpi"]),
+        uefi(["-p", "mandarin-driver-core", "--no-default-features"]),
+        uefi(["-p", "mandarin-soc-data", "--no-default-features"]),
+        uefi(["-p", "mandarin-engine", "--no-default-features"]),
+        uefi(["-p", "mandarin-soc", "--no-default-features"]),
+        uefi(["-p", "mandarin-runtime", "--no-default-features"]),
+        uefi(["-p", "mandarin-tls", "--no-default-features"]),
+        uefi(["-p", "mandarin-boot-core", "--features", "native-acpi"]),
         uefi(BOOT),
         uefi([BOOT[0], BOOT[1], "--features", "diagnostics"]),
-        uefi(["-p", "stela-driver-base", "--features", "native-acpi"]),
-        uefi(["-p", "stela-driver-net", "--features", "native-acpi"]),
-        uefi(["-p", "stela-driver-storage"]),
-        uefi(["-p", "stela-driver-audio"]),
-        uefi(["-p", "stela-drivers", "--features", "native-acpi"]),
+        uefi(["-p", "mandarin-driver-base", "--features", "native-acpi"]),
+        uefi(["-p", "mandarin-driver-net", "--features", "native-acpi"]),
+        uefi(["-p", "mandarin-driver-storage"]),
+        uefi(["-p", "mandarin-driver-audio"]),
+        uefi(["-p", "mandarin-drivers", "--features", "native-acpi"]),
         uefi([
             "-p",
-            "stela-driver-gpu",
+            "mandarin-driver-gpu",
             "--features",
             "metal-linked,nouveau-port",
         ]),
@@ -102,7 +102,7 @@ pub fn run(fix: bool, low_memory: bool) -> Result<()> {
     let mut nvk_clippy = uefi([BOOT[0], BOOT[1], "--features", "nvk"]);
     // Mesa's unchanged path crates declare their upstream naming lint
     // policy in their manifests. Deny warnings on the mount itself;
-    // Stela's driver owners are checked separately above.
+    // Mandarin's driver owners are checked separately above.
     nvk_clippy.env("RUSTFLAGS", BOOT_RUSTFLAGS);
     boot_lane.push(nvk_clippy);
     let mut linked = command([
@@ -157,7 +157,7 @@ pub fn run(fix: bool, low_memory: bool) -> Result<()> {
             "test",
             "--locked",
             "-p",
-            "stela-crypto",
+            "mandarin-crypto",
             "--no-default-features",
             "--lib",
         ]))

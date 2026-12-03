@@ -12,18 +12,18 @@
 # every graphical session on it ends. Start such a run detached so it survives
 # them; it always gives the desktop back, within --seconds at the latest:
 #
-#   sudo systemd-run --unit=stela-vfio --collect xtask/scripts/vfio-gpu.sh \
+#   sudo systemd-run --unit=mandarin-vfio --collect xtask/scripts/vfio-gpu.sh \
 #     run --stop-desktop --seconds 1800 -- COMMAND...
 #
-# STELA_VFIO_GPU names the card, by default the first NVIDIA display function.
+# MANDARIN_VFIO_GPU names the card, by default the first NVIDIA display function.
 set -euo pipefail
 
 die() { echo "vfio-gpu: $*" >&2; exit 1; }
 devices=/sys/bus/pci/devices
 
 gpu() {
-  if [[ -n ${STELA_VFIO_GPU:-} ]]; then
-    echo "$STELA_VFIO_GPU"
+  if [[ -n ${MANDARIN_VFIO_GPU:-} ]]; then
+    echo "$MANDARIN_VFIO_GPU"
     return
   fi
   local device
@@ -145,8 +145,8 @@ run() {
   done
   (($#)) || die "no command"
   ((EUID == 0)) || die "run needs root"
-  local owner=${SUDO_USER:-${STELA_VFIO_USER:-}}
-  [[ -n $owner && $owner != root ]] || die "set STELA_VFIO_USER to the user who runs the command"
+  local owner=${SUDO_USER:-${MANDARIN_VFIO_USER:-}}
+  [[ -n $owner && $owner != root ]] || die "set MANDARIN_VFIO_USER to the user who runs the command"
 
   local card
   card=$(gpu)

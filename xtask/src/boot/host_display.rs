@@ -2,7 +2,7 @@
 //!
 //! QEMU's standard VGA reports an EDID whose preferred timing is its `xres`
 //! by `yres` at `refresh_rate`, and OVMF starts its GOP in that mode when its
-//! own mode table lists it. Stela runs the screen in the GOP's mode and
+//! own mode table lists it. Mandarin runs the screen in the GOP's mode and
 //! advertises the EDID's refresh to macOS, so a run on a monitor gets that
 //! monitor's resolution and refresh rate: the window then shows the guest one
 //! pixel to one when full screen. A host whose monitor reports no EDID, or

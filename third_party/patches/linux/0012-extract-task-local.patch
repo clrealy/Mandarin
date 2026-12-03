@@ -22,8 +22,8 @@ index 0000000000000000000000000000000000000000..3fd2c08c5a2c83f7b8fad341ca256938
 +++ b/kernel/sched/fork_backend.h
 @@ -0,0 +1,82 @@
 +/* SPDX-License-Identifier: GPL-2.0-only */
-+#ifndef STELA_SCHED_FORK_BACKEND_H
-+#define STELA_SCHED_FORK_BACKEND_H
++#ifndef MANDARIN_SCHED_FORK_BACKEND_H
++#define MANDARIN_SCHED_FORK_BACKEND_H
 +
 +#include <linux/types.h>
 +
@@ -34,10 +34,10 @@ index 0000000000000000000000000000000000000000..3fd2c08c5a2c83f7b8fad341ca256938
 +struct task_struct;
 +struct kernel_clone_args;
 +
-+enum stela_linux_fork_class {
-+	STELA_LINUX_FORK_FAIR,
-+	STELA_LINUX_FORK_RT,
-+	STELA_LINUX_FORK_EXT,
++enum mandarin_linux_fork_class {
++	MANDARIN_LINUX_FORK_FAIR,
++	MANDARIN_LINUX_FORK_RT,
++	MANDARIN_LINUX_FORK_EXT,
 +};
 +
 +/* Called after original per-task initialization/reset-on-fork/DL-EAGAIN,
@@ -56,7 +56,7 @@ index 0000000000000000000000000000000000000000..3fd2c08c5a2c83f7b8fad341ca256938
 + * errno to the original fork boundary. Uncertain effects retain/fatal rather
 + * than pretending that a negative errno is a no-publication receipt.
 + */
-+int stela_linux_sched_fork_admit(u64 clone_flags, struct task_struct *p);
++int mandarin_linux_sched_fork_admit(u64 clone_flags, struct task_struct *p);
 +
 +/* Preserve the original class decision with a genuine source-qualified class
 + * identity and exact post-reset policy/rank, on this same birth/owner. There
@@ -68,29 +68,29 @@ index 0000000000000000000000000000000000000000..3fd2c08c5a2c83f7b8fad341ca256938
 + * This MUST NOT return an errno after scx_pre_fork: original sched_fork error
 + * unwind bypasses sched_cancel_fork. A corrupt/uncertain commit retains/fatal.
 + */
-+void stela_linux_sched_fork_select(struct task_struct *p,
-+				enum stela_linux_fork_class kind);
++void mandarin_linux_sched_fork_select(struct task_struct *p,
++				enum mandarin_linux_fork_class kind);
 +
 +/* Called with original child pi_lock held, IRQ state saved, before source PID
 + * or task-list visibility. Validate SAME real native reserved placement and
 + * post-reset rank, and perform the genuine source class-fork effects.
-+ * FAIR must execute stela_linux_sched_fork_fair_capacity exactly once with
++ * FAIR must execute mandarin_linux_sched_fork_fair_capacity exactly once with
 + * actual source topology/static-key ownership. Original RT has no task_fork
 + * hook; EXT needs its genuine source hook, not FAIR or empty substitution.
 + * This does not activate a native Dormant child or publish source resources.
 + * No waits, original scheduling, capacity allocation or arbitrary callback.
 + * A failure is only an admission error, never a reverse-unwind/cancel receipt.
 + */
-+int stela_linux_sched_fork_place(struct task_struct *p,
++int mandarin_linux_sched_fork_place(struct task_struct *p,
 +			       struct kernel_clone_args *kargs);
 +
 +/* Actual original capacity helper; not a grant from a CPU number or bool. */
-+void stela_linux_sched_fork_fair_capacity(struct task_struct *p);
++void mandarin_linux_sched_fork_fair_capacity(struct task_struct *p);
 +/* Exact task-local specialization of original set_load_weight(p, false).
 + * Native scheduler owns runnable reweight/accounting; this leaf synchronizes
 + * genuine source load/inverse metadata after an accepted native nice change.
 + * It neither touches CFS rq nor substitutes an empty update_load=true path. */
-+void stela_linux_sched_load_weight(struct task_struct *p);
++void mandarin_linux_sched_load_weight(struct task_struct *p);
 +
 +/* Original enabled helper closures remain unresolved until their real source
 + * implementations/ownership are linked. The disabled original source paths
@@ -163,7 +163,7 @@ index 0000000000000000000000000000000000000000..de15f41bc083b9694fb1af0837d33595
 +int sched_rr_timeslice = RR_TIMESLICE;
 +unsigned int sysctl_sched_base_slice			= 700000ULL;
 +
-+void stela_linux_sched_load_weight(struct task_struct *p)
++void mandarin_linux_sched_load_weight(struct task_struct *p)
 +{
 +	int prio = p->static_prio - MAX_RT_PRIO;
 +	struct load_weight lw;
@@ -198,7 +198,7 @@ index 0000000000000000000000000000000000000000..de15f41bc083b9694fb1af0837d33595
 +}
 +
 +
-+void stela_linux_sched_fork_fair_capacity(struct task_struct *p)
++void mandarin_linux_sched_fork_fair_capacity(struct task_struct *p)
 +{
 +	struct asym_cap_data *entry;
 +
@@ -370,8 +370,8 @@ index 0000000000000000000000000000000000000000..6f2a5c1b73f2244a22e3e27d8e965c5d
 +    }
 +  ],
 +  "adaptations": [
-+    "set_load_weight is specialized for update_load=false and named stela_linux_sched_load_weight; no CFS runqueue reweighting is implemented.",
-+    "set_task_max_allowed_capacity is named stela_linux_sched_fork_fair_capacity; it still requires the original capacity/static-key owner.",
++    "set_load_weight is specialized for update_load=false and named mandarin_linux_sched_load_weight; no CFS runqueue reweighting is implemented.",
++    "set_task_max_allowed_capacity is named mandarin_linux_sched_fork_fair_capacity; it still requires the original capacity/static-key owner.",
 +    "Original sched_fork class and placement decisions require the native admit/select/place operations declared in fork_backend.h.",
 +    "Disabled SCHED_CACHE, UCLAMP_TASK and SCHED_MM_CID branches remain guarded by their original configuration conditions.",
 +    "This manifest records source provenance only; it does not establish compilation, linking, execution or native admission."
@@ -518,7 +518,7 @@ index 0000000000000000000000000000000000000000..1e10ddb1ef1ca7e85eba2c8968cfb965
 +			p->static_prio = NICE_TO_PRIO(0);
 +
 +		p->prio = p->normal_prio = p->static_prio;
-+		stela_linux_sched_load_weight(p);
++		mandarin_linux_sched_load_weight(p);
 +		p->se.custom_slice = 0;
 +		p->se.slice = sysctl_sched_base_slice;
 +
@@ -532,19 +532,19 @@ index 0000000000000000000000000000000000000000..1e10ddb1ef1ca7e85eba2c8968cfb965
 +	if (dl_prio(p->prio))
 +		return -EAGAIN;
 +
-+	error = stela_linux_sched_fork_admit(clone_flags, p);
++	error = mandarin_linux_sched_fork_admit(clone_flags, p);
 +	if (error)
 +		return error;
 +	scx_pre_fork(p);
 +
 +	if (rt_prio(p->prio)) {
-+		stela_linux_sched_fork_select(p, STELA_LINUX_FORK_RT);
++		mandarin_linux_sched_fork_select(p, MANDARIN_LINUX_FORK_RT);
 +#ifdef CONFIG_SCHED_CLASS_EXT
 +	} else if (task_should_scx(p->policy)) {
-+		stela_linux_sched_fork_select(p, STELA_LINUX_FORK_EXT);
++		mandarin_linux_sched_fork_select(p, MANDARIN_LINUX_FORK_EXT);
 +#endif
 +	} else {
-+		stela_linux_sched_fork_select(p, STELA_LINUX_FORK_FAIR);
++		mandarin_linux_sched_fork_select(p, MANDARIN_LINUX_FORK_FAIR);
 +	}
 +
 +	init_entity_runnable_average(&p->se);
@@ -586,7 +586,7 @@ index 0000000000000000000000000000000000000000..1e10ddb1ef1ca7e85eba2c8968cfb965
 +	 * so use __set_task_cpu().
 +	 */
 +	__set_task_cpu(p, smp_processor_id());
-+	error = stela_linux_sched_fork_place(p, kargs);
++	error = mandarin_linux_sched_fork_place(p, kargs);
 +	raw_spin_unlock_irqrestore(&p->pi_lock, flags);
 +
 +	if (error)

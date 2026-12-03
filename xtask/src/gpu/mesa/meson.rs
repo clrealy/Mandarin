@@ -1,4 +1,4 @@
-//! The Stela compiler build as Meson configured it: the targets
+//! The Mandarin compiler build as Meson configured it: the targets
 //! `gpu/compiler/meson.build` defines, its tests and the files they read.
 use super::capture;
 use anyhow::{Context, Result, ensure};
@@ -47,7 +47,7 @@ pub(super) struct Build {
 }
 
 /// The files a build read: its archives, and its sources and headers in
-/// Stela's tree `gpu`. The Mesa submodule and the downloaded wraps in
+/// Mandarin's tree `gpu`. The Mesa submodule and the downloaded wraps in
 /// `gpu/subprojects` are bound as trees.
 pub(super) struct Inputs {
     pub archives: Vec<PathBuf>,
@@ -77,7 +77,7 @@ impl Build {
                 target.name
             );
         }
-        ensure!(!targets.is_empty(), "Meson defines no Stela targets");
+        ensure!(!targets.is_empty(), "Meson defines no Mandarin targets");
         let tests = serde_json::from_slice::<Vec<Test>>(&introspect("intro-tests.json")?)?;
         ensure!(
             tests.iter().all(|test| !test.cmd.is_empty()),
@@ -90,12 +90,12 @@ impl Build {
         })
     }
 
-    /// Every output Stela's Meson definition builds.
+    /// Every output Mandarin's Meson definition builds.
     pub fn outputs(&self) -> impl Iterator<Item = &Path> {
         self.targets.values().flatten().map(PathBuf::as_path)
     }
 
-    /// Whether Stela's Meson definition builds this file.
+    /// Whether Mandarin's Meson definition builds this file.
     pub fn builds(&self, path: &Path) -> bool {
         self.outputs()
             .any(|output| self.directory.join(output) == path)
@@ -106,7 +106,7 @@ impl Build {
         self.targets.contains_key(name)
     }
 
-    /// An executable Stela's Meson definition builds in this configuration.
+    /// An executable Mandarin's Meson definition builds in this configuration.
     pub fn executable(&self, name: &str) -> Result<PathBuf> {
         match self.targets.get(name).map(Vec::as_slice) {
             Some([output]) => Ok(self.directory.join(output)),
@@ -118,12 +118,12 @@ impl Build {
         Ok(Command::new(self.executable(name)?))
     }
 
-    /// The tests in a Stela suite, which Meson prefixes with its project.
+    /// The tests in a Mandarin suite, which Meson prefixes with its project.
     pub fn suite<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a Test> {
         self.tests.iter().filter(move |test| {
             test.suite
                 .iter()
-                .any(|suite| suite.strip_prefix("stela-gpu:") == Some(name))
+                .any(|suite| suite.strip_prefix("mandarin-gpu:") == Some(name))
         })
     }
 
@@ -177,14 +177,14 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn introspection_selects_the_stela_definition_and_suites() {
+    fn introspection_selects_the_mandarin_definition_and_suites() {
         let temp = tempfile::tempdir().unwrap();
         let build = temp.path().join("build");
         let info = build.join("meson-info");
         fs::create_dir_all(&info).unwrap();
-        let stela = temp.path().join("stela.build");
+        let mandarin = temp.path().join("mandarin.build");
         let other = temp.path().join("other.build");
-        fs::write(&stela, "").unwrap();
+        fs::write(&mandarin, "").unwrap();
         fs::write(&other, "").unwrap();
         let target = |name: &str, defined_in: &Path| {
             json!({"name": name, "type": "executable", "defined_in": defined_in,
@@ -192,7 +192,7 @@ mod tests {
         };
         fs::write(
             info.join("intro-targets.json"),
-            json!([target("probe", &stela), target("upstream", &other)]).to_string(),
+            json!([target("probe", &mandarin), target("upstream", &other)]).to_string(),
         )
         .unwrap();
         let test = |name: &str, suite: &[&str]| {
@@ -202,14 +202,17 @@ mod tests {
         fs::write(
             info.join("intro-tests.json"),
             json!([
-                test("plain", &["stela-gpu:stela"]),
-                test("input", &["stela-gpu:stela", "stela-gpu:stela-air-input"]),
-                test("upstream", &["mesa:stela"]),
+                test("plain", &["mandarin-gpu:mandarin"]),
+                test(
+                    "input",
+                    &["mandarin-gpu:mandarin", "mandarin-gpu:mandarin-air-input"]
+                ),
+                test("upstream", &["mesa:mandarin"]),
             ])
             .to_string(),
         )
         .unwrap();
-        let loaded = Build::load(&build, &stela).unwrap();
+        let loaded = Build::load(&build, &mandarin).unwrap();
         assert_eq!(
             loaded.outputs().collect::<Vec<_>>(),
             [Path::new("src/probe")]
@@ -223,10 +226,10 @@ mod tests {
                 .map(|t| t.name.as_str())
                 .collect::<Vec<_>>()
         };
-        assert_eq!(names("stela"), ["plain", "input"]);
-        assert_eq!(names("stela-air-input"), ["input"]);
+        assert_eq!(names("mandarin"), ["plain", "input"]);
+        assert_eq!(names("mandarin-air-input"), ["input"]);
         let command = loaded
-            .suite("stela-air-input")
+            .suite("mandarin-air-input")
             .next()
             .unwrap()
             .command(["x"]);
@@ -236,6 +239,6 @@ mod tests {
         );
         assert!(Build::load(&build, &other).is_ok());
         fs::write(info.join("intro-targets.json"), "[]").unwrap();
-        assert!(Build::load(&build, &stela).is_err());
+        assert!(Build::load(&build, &mandarin).is_err());
     }
 }

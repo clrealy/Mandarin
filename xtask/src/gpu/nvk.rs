@@ -1,12 +1,12 @@
-//! Mesa's Vulkan drivers for `stela.efi`: NVK with NAK, and ANV with BRW and
+//! Mesa's Vulkan drivers for `mandarin.efi`: NVK with NAK, and ANV with BRW and
 //! RADV with ACO when the build host has the tools their builds run
-//! (`clc.rs`). A release build (`STELA_RELEASE`) fails instead of leaving out
+//! (`clc.rs`). A release build (`MANDARIN_RELEASE`) fails instead of leaving out
 //! a driver the image gives its GPUs.
 //!
 //! Meson configures Mesa for `sysroot`'s machine, the same from every build
 //! host, which leaves its generated sources and its compile plan. This task
 //! then compiles that plan for the boot image's C target against `compat/libc`,
-//! and archives it where `crates/stela-mesa`
+//! and archives it where `crates/mandarin-mesa`
 //! links it. Mesa's Rust builds as ordinary Cargo dependencies of the image,
 //! from sources generated here. Mesa itself stays unpatched: what differs is
 //! the C library, the configuration below and the units in `compat/mesa`.
@@ -86,7 +86,7 @@ pub(super) struct Driver {
     /// kernels are OpenCL C and its libraries GLSL.
     host_tools: bool,
     /// Whether a release image must hold it: true once its GPU stack gives
-    /// it to its GPUs (`stela-driver-gpu/src/stack.rs`), as an image
+    /// it to its GPUs (`mandarin-driver-gpu/src/stack.rs`), as an image
     /// without it then draws nothing on them. Change both together.
     released: bool,
     /// One of its own units, whose flags its stand-ins compile with.
@@ -334,7 +334,7 @@ pub(super) const LATE_DEFINES: [&str; 3] = [
 /// C library's `dl_iterate_phdr` and then declares the build ID that
 /// `compat/mesa/build_id.c` provides.
 pub(super) const ADDED_DEFINES: [&str; 5] = [
-    "STELA_LIBC",
+    "MANDARIN_LIBC",
     "BLAKE3_NO_SSE2",
     "BLAKE3_NO_SSE41",
     "BLAKE3_NO_AVX2",
@@ -352,7 +352,7 @@ pub(super) const HOST_FLAGS: [&str; 9] = [
     "-fno-trapping-math",
     "-D_FORTIFY_SOURCE=2",
 ];
-/// The C target's flags: `stela-driver-gpu/build/native.rs`'s, with SSE, which
+/// The C target's flags: `mandarin-driver-gpu/build/native.rs`'s, with SSE, which
 /// Mesa uses, in place of its general registers only. A kernel's stacks follow.
 /// Hardening a distribution's Clang turns on by default is turned off by
 /// name, as `sysroot::FREESTANDING` explains.
@@ -672,7 +672,7 @@ fn setup(
         let _ = fs::copy(&log, &kept);
         fs::remove_dir_all(build)?;
         bail!(
-            "Mesa's configuration found no {} in Stela's C library, which has them: its link \
+            "Mesa's configuration found no {} in Mandarin's C library, which has them: its link \
              probes failed, usually from a default of this computer's Clang that the build \
              does not turn off. Meson's log is {}",
             missing.join(", "),
@@ -683,7 +683,7 @@ fn setup(
     Ok(())
 }
 
-/// What Meson's probes must find in Stela's C library, by the define each
+/// What Meson's probes must find in Mandarin's C library, by the define each
 /// adds to every compile: a link probe that fails turns a feature off without
 /// an error, and the units built without it then miss symbols at link time.
 const PROBED: [&str; 11] = [
@@ -816,7 +816,7 @@ fn bindings(build: &Path, path: &Path, flags: &[String], libclang: &Path) -> Res
                 .args(ours)
                 .args(flags)
                 .args(["-nostdinc", "-U__CYGWIN__", "-D__linux__", "-U__unix__"])
-                .arg("-DSTELA_LIBC")
+                .arg("-DMANDARIN_LIBC")
                 .args(
                     theirs
                         .iter()
@@ -921,7 +921,7 @@ fn object_name(output: &str) -> String {
     output.replace(['/', '.'], "_") + ".o"
 }
 
-/// The units the drivers link, with Stela's stand-ins and C library.
+/// The units the drivers link, with Mandarin's stand-ins and C library.
 fn units(
     build: &Path,
     objects: &Path,
@@ -1034,7 +1034,7 @@ fn units(
         let mut arguments = retarget(&words, common);
         arguments.extend_from_slice(added);
         Unit {
-            output: objects.join(format!("stela_{name}.o")),
+            output: objects.join(format!("mandarin_{name}.o")),
             arguments,
         }
     };
@@ -1340,8 +1340,11 @@ pub fn build(jobs: u16) -> Result<()> {
                 .to_string_lossy(),
         )
     });
-    let archive = directory.join("libstela-nvk.a");
-    for (name, members) in [("libstela-vulkan.a", &whole), ("libstela-nvk.a", &lazy)] {
+    let archive = directory.join("libmandarin-nvk.a");
+    for (name, members) in [
+        ("libmandarin-vulkan.a", &whole),
+        ("libmandarin-nvk.a", &lazy),
+    ] {
         let archive = directory.join(name);
         if archive.is_file() {
             fs::remove_file(&archive)?;
@@ -1611,12 +1614,12 @@ mod tests {
         assert_eq!(choice.owner_of_object(object).unwrap().name, "amd");
         assert!(
             choice
-                .owner_of_object(Path::new("/o/stela_libdrm_amdgpu_amdgpu_bo.o"))
+                .owner_of_object(Path::new("/o/mandarin_libdrm_amdgpu_amdgpu_bo.o"))
                 .is_none()
         );
         assert!(
             choice
-                .owner_of_object(Path::new("/o/stela_anv_nir_options.o"))
+                .owner_of_object(Path::new("/o/mandarin_anv_nir_options.o"))
                 .is_none()
         );
     }

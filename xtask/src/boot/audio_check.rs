@@ -2,6 +2,8 @@
 //! backend proves capture DMA replaces a poisoned ring, not microphone audio.
 use anyhow::{Context, Result, bail, ensure};
 use clap::ValueEnum;
+use mandarin_contracts::bytes::{le16, le32};
+use mandarin_formats::sha256;
 use serde_json::{Value, json};
 use std::{
     fs,
@@ -11,8 +13,6 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
-use stela_contracts::bytes::{le16, le32};
-use stela_formats::sha256;
 
 const RING_BYTES: usize = 16_384;
 const MIN_WRAPS: u64 = 5;
@@ -92,7 +92,7 @@ pub(super) fn wait_for_stop(
         let stopped = fs::read_to_string(serial)
             .unwrap_or_default()
             .lines()
-            .any(|line| line.starts_with("STELA STOPPED code="));
+            .any(|line| line.starts_with("MANDARIN STOPPED code="));
         if stopped {
             let stdin = child.stdin.as_mut().context("audio QMP input is missing")?;
             stdin.write_all(b"{\"execute\":\"qmp_capabilities\",\"id\":\"audio-capabilities\"}\n{\"execute\":\"qom-set\",\"arguments\":{\"path\":\"/machine/peripheral/host-codec\",\"property\":\"realized\",\"value\":false},\"id\":\"audio-close\"}\n{\"execute\":\"quit\",\"id\":\"audio-quit\"}\n")?;
@@ -128,9 +128,9 @@ pub(super) fn normal_exit(code: u8, stdout: &str) -> Result<()> {
 /// Preserve isa-debug-exit's guest status independently of QMP's host-process
 /// exit. A successful QMP quit must never turn a guest fatal stop into success.
 pub(super) fn guest_exit(serial: &str) -> Result<u8> {
-    let line = one_line(serial, "STELA STOPPED")?;
+    let line = one_line(serial, "MANDARIN STOPPED")?;
     let hex = line
-        .strip_prefix("STELA STOPPED code=0x")
+        .strip_prefix("MANDARIN STOPPED code=0x")
         .and_then(|value| value.strip_suffix("; power off to continue"))
         .context("malformed terminal stop marker")?;
     ensure!(
@@ -471,7 +471,7 @@ mod tests {
         let audio = log(Mode::TransportDuplex);
         serial(Mode::TransportDuplex, &audio).unwrap();
         normal_exit(0, "{\"return\":{},\"id\":\"audio-capabilities\"}\n{\"return\":{},\"id\":\"audio-close\"}\n{\"return\":{},\"id\":\"audio-quit\"}\n").unwrap();
-        let fatal = format!("{audio}STELA STOPPED code=0x11; power off to continue\n");
+        let fatal = format!("{audio}MANDARIN STOPPED code=0x11; power off to continue\n");
         assert_eq!(guest_exit(&fatal).unwrap(), 35);
         assert_eq!(guest_exit(&fatal.replace("0x11", "0x10")).unwrap(), 33);
         for invalid in [
@@ -570,7 +570,7 @@ mod tests {
         corrupted[100] ^= 1;
         assert!(compare_pcm(&corrupted).is_err());
         let missing =
-            std::env::temp_dir().join(format!("stela-no-audio-evidence-{}", std::process::id()));
+            std::env::temp_dir().join(format!("mandarin-no-audio-evidence-{}", std::process::id()));
         assert!(verify(Mode::Playback, &log(Mode::Playback), &missing).is_err());
     }
 

@@ -1,4 +1,4 @@
-//! Carrying the plan to a Stela guest and its results back, over the
+//! Carrying the plan to a Mandarin guest and its results back, over the
 //! guest's network: the guest's LAN peer relays every TCP connection it
 //! opens to the same address from the host, so a plain HTTP exchange with
 //! this process needs no medium, and none of macOS's privacy checks on
@@ -25,13 +25,13 @@ pub fn script(address: &str, only: &[String]) -> String {
     let selection: String = only.iter().map(|o| format!(" --only {o}")).collect();
     [
         format!(
-            "H=http://{address}; /bin/mkdir -p /var/stela/md && cd /var/stela/md && /bin/rm -rf plan && \
+            "H=http://{address}; /bin/mkdir -p /var/mandarin/md && cd /var/mandarin/md && /bin/rm -rf plan && \
 /usr/bin/curl -fsS $H/plan.tar | /usr/bin/tar -xf -; echo tar=$?; P=$(/sbin/md5 -q plan/plan.json); \
 [ \"$(/bin/cat results/plan.id 2>/dev/null)\" = \"$P\" ] || {{ /bin/rm -rf results; /bin/mkdir -p results; echo $P > results/plan.id; }}"
         ),
-        format!("cd /var/stela/md && ./plan/runner plan results/guest --skip-done{selection}; echo runner=$?"),
-        "cd /var/stela/md && /usr/bin/tar -cf /tmp/results.tar results && /usr/bin/curl -fsS -T /tmp/results.tar $H/results.tar; echo sent=$?".into(),
-        "cd /var/stela/md/results/guest && for s in ok error unsupported running; do echo \"$s=$(/usr/bin/grep -l \"\\\"status\\\" *: *\\\"$s\\\"\" */status.json | /usr/bin/wc -l | /usr/bin/tr -d ' ')\"; done | /usr/bin/paste -sd' ' - | /usr/bin/sed 's/$/ METAL_SUITE_DONE/'".into(),
+        format!("cd /var/mandarin/md && ./plan/runner plan results/guest --skip-done{selection}; echo runner=$?"),
+        "cd /var/mandarin/md && /usr/bin/tar -cf /tmp/results.tar results && /usr/bin/curl -fsS -T /tmp/results.tar $H/results.tar; echo sent=$?".into(),
+        "cd /var/mandarin/md/results/guest && for s in ok error unsupported running; do echo \"$s=$(/usr/bin/grep -l \"\\\"status\\\" *: *\\\"$s\\\"\" */status.json | /usr/bin/wc -l | /usr/bin/tr -d ' ')\"; done | /usr/bin/paste -sd' ' - | /usr/bin/sed 's/$/ METAL_SUITE_DONE/'".into(),
     ]
     .join("\n")
         + "\n"

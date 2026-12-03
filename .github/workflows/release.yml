@@ -1,6 +1,6 @@
-# One self-contained `mandarin` per platform. `mandarin` embeds stela.efi, which
-# carries the StelaGPU kext; the kext carries the Metal bundle and Stela.app.
-# So the chain runs: Stela.app (macOS) -> stela.efi (Linux) -> mandarin for
+# One self-contained `mandarin` per platform. `mandarin` embeds mandarin.efi, which
+# carries the MandarinGPU kext; the kext carries the Metal bundle and Mandarin.app.
+# So the chain runs: Mandarin.app (macOS) -> mandarin.efi (Linux) -> mandarin for
 # Linux, Windows and macOS -> release.
 #
 # Runs only for a pushed `v*` tag, and publishes that tag's release.
@@ -24,8 +24,8 @@ defaults:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
-  # Stela.app's sources, with their build.sh.
-  APP: guest/stela-app
+  # Mandarin.app's sources, with their build.sh.
+  APP: guest/mandarin-app
   # The release body and each archive's INSTALL.txt:
   # plain text that also reads as Markdown, with @VERSION@ for the version.
   NOTES: .github/release-notes.txt
@@ -66,19 +66,19 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Build Stela.app
+      - name: Build Mandarin.app
         run: |
           swift --version
           # build.sh prints the bundle's path last.
           app="$(bash "$APP/build.sh" | tee /dev/stderr | tail -1)"
           [[ -f "$app/Contents/Info.plist" ]] || { echo "::error::$APP/build.sh named no app bundle: $app"; exit 1; }
           # tar keeps the bundle's modes and code signature byte for byte.
-          tar -C "$(dirname "$app")" -cf Stela.app.tar Stela.app
+          tar -C "$(dirname "$app")" -cf Mandarin.app.tar Mandarin.app
 
       - uses: actions/upload-artifact@v4
         with:
-          name: stela-app
-          path: Stela.app.tar
+          name: mandarin-app
+          path: Mandarin.app.tar
           if-no-files-found: error
           retention-days: 7
 
@@ -112,7 +112,7 @@ jobs:
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             ~/.cargo/git/db
-          key: cargo-efi-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'crates/stela-boot/Cargo.lock') }}
+          key: cargo-efi-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'crates/mandarin-boot/Cargo.lock') }}
           restore-keys: cargo-efi-${{ hashFiles('rust-toolchain.toml') }}-
 
       - name: Install Rust
@@ -152,23 +152,23 @@ jobs:
           fi
           echo "PKG_CONFIG_PATH=$PWD/.tools/spirv/lib/pkgconfig" >> "$GITHUB_ENV"
 
-      # Mesa and LLVM compiled for stela.efi. Only an exact key restores:
+      # Mesa and LLVM compiled for mandarin.efi. Only an exact key restores:
       # it covers every input of `target/gpu`.
       - uses: actions/cache@v4
         id: nvk
         with:
           path: target/gpu
-          key: nvk-${{ steps.keys.outputs.nvk }}-${{ hashFiles('xtask/src/gpu/**', 'crates/stela-driver-gpu/**', 'third_party/patches/**', 'third_party/*.sparse', '.github/spirv.sh') }}
+          key: nvk-${{ steps.keys.outputs.nvk }}-${{ hashFiles('xtask/src/gpu/**', 'crates/mandarin-driver-gpu/**', 'third_party/patches/**', 'third_party/*.sparse', '.github/spirv.sh') }}
 
       - uses: actions/download-artifact@v4
         with:
-          name: stela-app
+          name: mandarin-app
           path: app
 
-      - name: Unpack Stela.app
+      - name: Unpack Mandarin.app
         run: |
-          tar -C app -xf app/Stela.app.tar
-          echo "STELA_APP=$PWD/app/Stela.app" >> "$GITHUB_ENV"
+          tar -C app -xf app/Mandarin.app.tar
+          echo "MANDARIN_APP=$PWD/app/Mandarin.app" >> "$GITHUB_ENV"
 
       - name: Fetch upstream sources
         run: cargo xtask gpu fetch
@@ -212,27 +212,27 @@ jobs:
         run: |
           # A fresh checkout is newer than the restored objects; the key
           # proved the sources the same, so date them before the objects.
-          find third_party crates/stela-driver-gpu -path '*/.git' -prune -o -type f -print0 \
+          find third_party crates/mandarin-driver-gpu -path '*/.git' -prune -o -type f -print0 \
             | xargs -0 touch -h -d '2000-01-01T00:00:00Z'
 
       # A release fails where a local build would leave out a Vulkan driver
       # the image gives its GPUs (`released` in xtask/src/gpu/nvk.rs).
-      - name: Build stela.efi
+      - name: Build mandarin.efi
         env:
-          STELA_RELEASE: "1"
+          MANDARIN_RELEASE: "1"
         run: |
           cargo xtask boot build --release
           echo "Vulkan drivers: $(paste -sd, target/gpu/nvk/vulkan-drivers)" >> "$GITHUB_STEP_SUMMARY"
-          efi=target/boot/x86_64-unknown-uefi/release/stela-deploy.efi
+          efi=target/boot/x86_64-unknown-uefi/release/mandarin-deploy.efi
           [[ "$(head -c 2 "$efi")" == MZ ]] || { echo "::error::$efi is not a PE image"; exit 1; }
-          cp "$efi" dist/stela.efi
-          ls -l dist/stela.efi
-          { echo "stela.efi: $(stat -c %s dist/stela.efi) bytes"; echo "sha256 $(sha256sum dist/stela.efi | cut -d' ' -f1)"; } >> "$GITHUB_STEP_SUMMARY"
+          cp "$efi" dist/mandarin.efi
+          ls -l dist/mandarin.efi
+          { echo "mandarin.efi: $(stat -c %s dist/mandarin.efi) bytes"; echo "sha256 $(sha256sum dist/mandarin.efi | cut -d' ' -f1)"; } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: stela-efi
-          path: dist/stela.efi
+          name: mandarin-efi
+          path: dist/mandarin.efi
           if-no-files-found: error
           retention-days: 7
 
@@ -290,7 +290,7 @@ jobs:
           rustup toolchain install
           rustup target add ${{ matrix.targets }}
           rustc --version
-          # stela-tls compiles Mbed TLS with clang on every host, and
+          # mandarin-tls compiles Mbed TLS with clang on every host, and
           # archives it with llvm-lib for Windows.
           tools=clang
           [[ "$RUNNER_OS" == Windows ]] && tools="clang llvm-lib"
@@ -301,17 +301,17 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: stela-efi
+          name: mandarin-efi
           path: efi
 
-      # The firmware ports of the GPU drivers the stela.efi above carries,
+      # The firmware ports of the GPU drivers the mandarin.efi above carries,
       # so a stick holds the files they ask for (`SHIPPED_CLI_FEATURES` in
       # xtask/src/boot.rs, which a test keeps one with this line).
       - name: Build mandarin
         run: |
-          export STELA_EFI="$PWD/efi/stela.efi"
+          export MANDARIN_EFI="$PWD/efi/mandarin.efi"
           for target in ${{ matrix.targets }}; do
-            cargo build --release --locked -p stela-cli --target "$target" \
+            cargo build --release --locked -p mandarin-cli --target "$target" \
               --features amdgpu-port,xe-port
           done
           mkdir -p "$ARCHIVE"
@@ -334,8 +334,8 @@ jobs:
           [[ "$actual" == "$expected" ]] || { echo "::error::$binary --version printed '$actual', not '$expected'"; exit 1; }
           python=python3
           if [[ "$RUNNER_OS" == Windows ]]; then python=python; fi
-          "$python" -c 'import sys; sys.exit(open(sys.argv[1], "rb").read() not in open(sys.argv[2], "rb").read())' efi/stela.efi "$binary" \
-            || { echo "::error::$binary does not hold the stela.efi the efi job built"; exit 1; }
+          "$python" -c 'import sys; sys.exit(open(sys.argv[1], "rb").read() not in open(sys.argv[2], "rb").read())' efi/mandarin.efi "$binary" \
+            || { echo "::error::$binary does not hold the mandarin.efi the efi job built"; exit 1; }
           size="$(wc -c < "$binary")"
           "$binary" create --help >/dev/null
           echo "$ARCHIVE: $size bytes" >> "$GITHUB_STEP_SUMMARY"

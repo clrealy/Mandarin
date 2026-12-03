@@ -12,10 +12,10 @@
 //!   includes for user-side RPC stubs a kext does not call: empty.
 //! - `TargetConditionals.h`, which Libc supplies, for macOS on arm64.
 //! - `string.h`, which the kernel SDK takes from xnu's `libsa`.
-//! - `stela/gate.h`: the gate window's layout from [`window`].
+//! - `mandarin/gate.h`: the gate window's layout from [`window`].
 use anyhow::{Context, Result, bail};
+use mandarin_contracts::gate::window;
 use std::{fmt::Write as _, fs, path::Path};
-use stela_contracts::gate::window;
 
 /// The MIG interfaces `mach/mach_interface.h` includes.
 const MIG_INTERFACES: [&str; 16] = [
@@ -91,9 +91,9 @@ pub fn generate(xnu: &Path, include: &Path) -> Result<()> {
     }
     fs::write(include.join("TargetConditionals.h"), TARGET_CONDITIONALS)?;
     fs::copy(xnu.join("osfmk/libsa/string.h"), include.join("string.h"))?;
-    let stela = include.join("stela");
-    fs::create_dir_all(&stela)?;
-    fs::write(stela.join("gate.h"), gate_header())?;
+    let mandarin = include.join("mandarin");
+    fs::create_dir_all(&mandarin)?;
+    fs::write(mandarin.join("gate.h"), gate_header())?;
     Ok(())
 }
 
@@ -207,11 +207,11 @@ fn without_parentheses(text: &str) -> String {
 
 pub(crate) fn gate_header() -> String {
     let mut header = String::from(
-        "/* The StelaGPU gate window's layout, from stela_contracts::gate::window. */\n\
+        "/* The MandarinGPU gate window's layout, from mandarin_contracts::gate::window. */\n\
          #pragma once\n",
     );
     for (name, value) in window::LAYOUT {
-        writeln!(header, "#define STELA_GATE_{name} {value:#x}ULL").unwrap();
+        writeln!(header, "#define MANDARIN_GATE_{name} {value:#x}ULL").unwrap();
     }
     header
 }
@@ -262,7 +262,7 @@ typedef int After;
     #[test]
     fn the_gate_header_names_every_register() {
         let header = gate_header();
-        assert!(header.contains("#define STELA_GATE_PAGE 0x4000ULL\n"));
-        assert!(header.contains("#define STELA_GATE_ACK 0x28ULL\n"));
+        assert!(header.contains("#define MANDARIN_GATE_PAGE 0x4000ULL\n"));
+        assert!(header.contains("#define MANDARIN_GATE_ACK 0x28ULL\n"));
     }
 }

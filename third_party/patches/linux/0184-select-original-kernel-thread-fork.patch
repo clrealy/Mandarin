@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Tyler Smith <74526874+tylertms@users.noreply.github.com>
 Date: Wed, 4 Nov 2026 10:33:39 +0000
-Subject: [PATCH] fix(fork): select the original kernel-thread path for Stela
+Subject: [PATCH] fix(fork): select the original kernel-thread path for Mandarin
 
 ---
  kernel/fork.c                  | 50 +++++++++++++++++++++++++++++-
@@ -17,14 +17,14 @@ index 5c414d20aabed9a078ee6f8b5799cfc7732397cb..a7a8a5501e895f7eb591abe09729f74b
  
  #include <trace/events/sched.h>
  
-+#ifndef CONFIG_STELA
++#ifndef CONFIG_MANDARIN
  #define CREATE_TRACE_POINTS
 +#endif
  #include <trace/events/task.h>
  
-+#ifdef CONFIG_STELA
-+#include <stela/task.h>
-+#include <stela/task_bootstrap.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/task.h>
++#include <mandarin/task_bootstrap.h>
 +#else
  #include <kunit/visibility.h>
  
@@ -33,7 +33,7 @@ index 5c414d20aabed9a078ee6f8b5799cfc7732397cb..a7a8a5501e895f7eb591abe09729f74b
  	return mm;
  }
  
-+#endif /* !CONFIG_STELA */
++#endif /* !CONFIG_MANDARIN */
 +
  static int wait_for_vfork_done(struct task_struct *child,
  				struct completion *vfork)
@@ -42,7 +42,7 @@ index 5c414d20aabed9a078ee6f8b5799cfc7732397cb..a7a8a5501e895f7eb591abe09729f74b
  	return killed;
  }
  
-+#ifndef CONFIG_STELA
++#ifndef CONFIG_MANDARIN
  /**
   * dup_mm() - duplicates an existing mm structure
   * @tsk: the task_struct with which the new mm will be associated.
@@ -50,11 +50,11 @@ index 5c414d20aabed9a078ee6f8b5799cfc7732397cb..a7a8a5501e895f7eb591abe09729f74b
  	return NULL;
  }
  
-+#endif /* !CONFIG_STELA */
++#endif /* !CONFIG_MANDARIN */
 +
  static int copy_mm(u64 clone_flags, struct task_struct *tsk)
  {
-+#ifndef CONFIG_STELA
++#ifndef CONFIG_MANDARIN
  	struct mm_struct *mm, *oldmm;
 +#endif
  
@@ -64,7 +64,7 @@ index 5c414d20aabed9a078ee6f8b5799cfc7732397cb..a7a8a5501e895f7eb591abe09729f74b
  	tsk->mm = NULL;
  	tsk->active_mm = NULL;
  
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	/* The native fork admits kernel threads without a user mm. */
 +	return current->mm ? -EOPNOTSUPP : 0;
 +#else
@@ -84,8 +84,8 @@ index 5c414d20aabed9a078ee6f8b5799cfc7732397cb..a7a8a5501e895f7eb591abe09729f74b
  	struct multiprocess_signals delayed;
  	struct file *pidfile = NULL;
 +
-+#ifdef CONFIG_STELA
-+	retval = stela_linux_task_clone_check(args);
++#ifdef CONFIG_MANDARIN
++	retval = mandarin_linux_task_clone_check(args);
 +	if (retval)
 +		return ERR_PTR(retval);
 +#endif
@@ -106,8 +106,8 @@ index 5c414d20aabed9a078ee6f8b5799cfc7732397cb..a7a8a5501e895f7eb591abe09729f74b
  	}
  
  	/* No more failure paths after this point. */
-+#ifdef CONFIG_STELA
-+	stela_linux_task_fork_publish(p);
++#ifdef CONFIG_MANDARIN
++	mandarin_linux_task_fork_publish(p);
 +#endif
  
  	/*
@@ -116,8 +116,8 @@ index 5c414d20aabed9a078ee6f8b5799cfc7732397cb..a7a8a5501e895f7eb591abe09729f74b
  		attach_pid(p, PIDTYPE_PID);
  		nr_threads++;
  	}
-+#ifdef CONFIG_STELA
-+	stela_linux_task_fork_visible(p);
++#ifdef CONFIG_MANDARIN
++	mandarin_linux_task_fork_visible(p);
 +#endif
  	total_forks++;
  	hlist_del_init(&delayed.node);
@@ -126,7 +126,7 @@ index 5c414d20aabed9a078ee6f8b5799cfc7732397cb..a7a8a5501e895f7eb591abe09729f74b
  	exit_nsproxy_namespaces(p);
  bad_fork_cleanup_mm:
  	sched_cache_fork_cleanup(p);
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	BUG_ON(p->mm || p->active_mm);
 +#else
  	if (p->mm) {
@@ -141,7 +141,7 @@ index 5c414d20aabed9a078ee6f8b5799cfc7732397cb..a7a8a5501e895f7eb591abe09729f74b
  	return ERR_PTR(retval);
  }
  
-+#ifndef CONFIG_STELA
++#ifndef CONFIG_MANDARIN
  static inline void init_idle_pids(struct task_struct *idle)
  {
  	enum pid_type type;
@@ -149,7 +149,7 @@ index 5c414d20aabed9a078ee6f8b5799cfc7732397cb..a7a8a5501e895f7eb591abe09729f74b
  	return copy_process(NULL, 0, node, &args);
  }
  
-+#endif /* !CONFIG_STELA */
++#endif /* !CONFIG_MANDARIN */
 +
  /*
   *  Ok, this is the main fork-routine.
@@ -166,8 +166,8 @@ index 5c414d20aabed9a078ee6f8b5799cfc7732397cb..a7a8a5501e895f7eb591abe09729f74b
  	int trace = 0;
  	pid_t nr;
  
-+#ifdef CONFIG_STELA
-+	int error = stela_linux_task_clone_check(args);
++#ifdef CONFIG_MANDARIN
++	int error = mandarin_linux_task_clone_check(args);
 +	if (error)
 +		return error;
 +#endif
@@ -180,7 +180,7 @@ index 5c414d20aabed9a078ee6f8b5799cfc7732397cb..a7a8a5501e895f7eb591abe09729f74b
  	return kernel_clone(&args);
  }
  
-+#ifndef CONFIG_STELA
++#ifndef CONFIG_MANDARIN
  /*
   * Create a user mode thread.
   */
@@ -188,7 +188,7 @@ index 5c414d20aabed9a078ee6f8b5799cfc7732397cb..a7a8a5501e895f7eb591abe09729f74b
  }
  
  subsys_initcall(init_fork_sysctl);
-+#endif /* !CONFIG_STELA */
++#endif /* !CONFIG_MANDARIN */
 diff --git a/kernel/sched/deadline.c b/kernel/sched/deadline.c
 index 7ae0f0cf5bb6d622927f84263190805b66ac0314..f9223bb3d892a4c60a10d31bdebe2f77e1790e91 100644
 --- a/kernel/sched/deadline.c

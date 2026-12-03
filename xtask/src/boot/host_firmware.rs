@@ -2,9 +2,9 @@
 //! identity. Disk hashes alone do not prove what survived engine relocation.
 use crate::tools::binding;
 use anyhow::{Result, ensure};
+use mandarin_loader::host_firmware::{DIRECTORY, MANIFEST_PATH, MAX_IMAGES, Manifest};
 use serde_json::{Value, json};
 use std::{fs, path::Path};
-use stela_loader::host_firmware::{DIRECTORY, MANIFEST_PATH, MAX_IMAGES, Manifest};
 
 const PREFIX: &str = "HOST FIRMWARE RECORD ";
 /// Ten bounded identity/provenance strings can at most double under JSON
@@ -18,7 +18,7 @@ fn expected(data: &[u8]) -> Result<Vec<Value>> {
     for phase in ["before-ebs", "after-ebs"] {
         records.push(json!({"kind":"manifest", "phase":phase,
             "images":manifest.images.len(), "bytes":manifest.total_bytes(),
-            "sha256":stela_formats::sha256(data)}));
+            "sha256":mandarin_formats::sha256(data)}));
         for (index, image) in manifest.images.iter().enumerate() {
             let target = &image.target;
             let source = &image.provenance;

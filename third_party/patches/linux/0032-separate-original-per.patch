@@ -33,7 +33,7 @@ index f534972f517de042e0ab3f91d0aaed3aa632e170..fca88cf311e4a6f4c8217bc9f6aabc7c
  #endif
  
 -struct workqueue_struct *mm_percpu_wq;
-+#ifndef CONFIG_STELA
++#ifndef CONFIG_MANDARIN
 +void __init mm_percpu_wq_init(void);
  
  void __init init_mm_internals(void)
@@ -50,7 +50,7 @@ index f534972f517de042e0ab3f91d0aaed3aa632e170..fca88cf311e4a6f4c8217bc9f6aabc7c
  #endif
  }
  
-+#endif /* !CONFIG_STELA */
++#endif /* !CONFIG_MANDARIN */
 +
  #if defined(CONFIG_DEBUG_FS) && defined(CONFIG_COMPACTION)
  
@@ -86,7 +86,7 @@ index 0000000000000000000000000000000000000000..1e5283f9383cdbbb394a7e5aae402fe6
 +				       WQ_MEM_RECLAIM | WQ_PERCPU, 0);
 +}
 +
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +/* The omitted vmstat init branches are inactive in the native profile. */
 +static_assert(!IS_ENABLED(CONFIG_SMP));
 +static_assert(!IS_ENABLED(CONFIG_PROC_FS));

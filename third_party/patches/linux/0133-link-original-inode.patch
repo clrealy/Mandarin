@@ -1000,8 +1000,8 @@ index 9ab21818c38ae5948e163610e30431a154404379..26e3bf185e696e028496ca1d31c64d7f
  #include <linux/writeback.h>
  #include <trace/events/filemap.h>
  
-+#ifdef CONFIG_STELA
-+#include <stela/file.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/file.h>
 +#endif
 +
  #include "filemap_batch.h"
@@ -1113,8 +1113,8 @@ index 9ab21818c38ae5948e163610e30431a154404379..26e3bf185e696e028496ca1d31c64d7f
 +	 * See folio_clear_dirty_for_io() for details why folio_mark_dirty()
 +	 * is needed.
 +	 */
-+#ifdef CONFIG_STELA
-+	if (stela_linux_unmap_writable_folio(folio))
++#ifdef CONFIG_MANDARIN
++	if (mandarin_linux_unmap_writable_folio(folio))
 +#else
 +	if (folio_mkclean(folio))
 +#endif

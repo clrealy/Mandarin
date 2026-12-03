@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="assets/stela-icon.png" alt="" width="96"><br>
+  <img src="assets/mandarin-icon.png" alt="" width="96"><br>
   Mandarin
 </h1>
 

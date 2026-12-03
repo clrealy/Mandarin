@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Tyler Smith <74526874+tylertms@users.noreply.github.com>
 Date: Tue, 3 Nov 2026 05:50:05 +0000
-Subject: [PATCH] refactor(mm): expose original workingset init to Stela
+Subject: [PATCH] refactor(mm): expose original workingset init to Mandarin
  bootstrap
 
 ---
@@ -17,7 +17,7 @@ index 5acba3470659d959f33f0c91c0b0dbc55e796545..9e74600b24d934280df2ec63f975f15b
  void __meminit __init_page_from_nid(unsigned long pfn, int nid);
  
  /* shrinker related functions */
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +int __init workingset_init(void);
 +#endif
  unsigned long shrink_slab(gfp_t gfp_mask, int nid, struct mem_cgroup *memcg,
@@ -32,7 +32,7 @@ index f351798e723acd69ec383d0b0cfec5796f52144e..d1a4b46a6dfc6b0bc4c446918eec9936
  static struct lock_class_key shadow_nodes_key;
  
 -static int __init workingset_init(void)
-+#ifndef CONFIG_STELA
++#ifndef CONFIG_MANDARIN
 +static
 +#endif
 +int __init workingset_init(void)

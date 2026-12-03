@@ -11,7 +11,7 @@ use std::{
 
 pub const BODY_BYTES: usize = 200_000;
 const MAX_REQUEST: usize = 8192;
-const PATH: &str = "/stela-driver-check";
+const PATH: &str = "/mandarin-driver-check";
 
 pub struct Fixture {
     pub url: String,
@@ -26,7 +26,7 @@ impl Fixture {
         let body: Vec<u8> = (0..BODY_BYTES)
             .map(|index| index.wrapping_mul(73).wrapping_add(index >> 8) as u8)
             .collect();
-        let sha256 = stela_formats::sha256(&body);
+        let sha256 = mandarin_formats::sha256(&body);
         thread::spawn(move || {
             let result = server
                 .accept()
@@ -121,7 +121,7 @@ impl std::error::Error for VerificationError {}
 
 /// The TCP port `url` names, or its scheme's: 443 for HTTPS, 80 for HTTP.
 pub fn port(url: &str) -> Result<u16> {
-    let uri = stela_formats::uri::Uri::new(url)
+    let uri = mandarin_formats::uri::Uri::new(url)
         .ok()
         .context("the network check URL is not an RFC 3986 URI")?;
     let authority = uri
@@ -231,7 +231,7 @@ mod tests {
         assert!(headers.contains(&format!("\r\nContent-Length: {BODY_BYTES}\r\n")));
         let body = &response[split..];
         assert_eq!(body.len(), BODY_BYTES);
-        assert_eq!(stela_formats::sha256(body), fixture.sha256);
+        assert_eq!(mandarin_formats::sha256(body), fixture.sha256);
         assert_eq!(
             fixture.sha256,
             "1f1747c499dd2b60e4aad488fd4cb9ba0d4df3f9be8f91827f2d6bb90f94384e"
@@ -241,7 +241,7 @@ mod tests {
     #[test]
     fn fixture_refuses_the_wrong_request_and_oversized_headers() {
         for request in [
-            b"GET /stela-driver-check HTTP/1.1\r\n\r\n".to_vec(),
+            b"GET /mandarin-driver-check HTTP/1.1\r\n\r\n".to_vec(),
             b"POST /wrong HTTP/1.1\r\n\r\n".to_vec(),
             vec![b'x'; MAX_REQUEST],
         ] {

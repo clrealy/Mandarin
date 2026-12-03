@@ -1,0 +1,21 @@
+[package]
+name = "mandarin-driver-storage"
+version.workspace = true
+edition.workspace = true
+# Mandarin's own code is GPL-2.0-or-later; Linux-derived controller code retains
+# its GPL notices.
+license = "GPL-2.0-or-later AND GPL-2.0-only"
+description = "PC disk controllers: NVMe, AHCI, SD and card readers"
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+mandarin-driver-base = { path = "../mandarin-driver-base" }
+mandarin-driver-core = { path = "../mandarin-driver-core" }
+
+[dev-dependencies]
+mandarin-driver-base = { path = "../mandarin-driver-base", features = ["test-support"] }
