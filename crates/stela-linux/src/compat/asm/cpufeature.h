@@ -12,6 +12,7 @@
 #define X86_FEATURE_CLFLUSH	(0 * 32 + 19)
 /* CPUID.01H:ECX, x86's word 4. */
 #define X86_FEATURE_XMM4_1	(4 * 32 + 19)
+#define X86_FEATURE_HYPERVISOR	(4 * 32 + 31)
 
 bool stela_linux_cpu_has(unsigned int feature);
 #define boot_cpu_has(feature)	stela_linux_cpu_has(feature)

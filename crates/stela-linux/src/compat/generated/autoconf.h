@@ -27,6 +27,10 @@
 #define CONFIG_BUG 1
 /* x86's WARN flags; asm/bug.h reports each site without a bug table. */
 #define CONFIG_GENERIC_BUG 1
+/* As x86 selects it: linux/cpufeature.h then gives a unit asm/cpufeature.h's
+ * queries. It reads nothing else; module_cpu_feature_match(), which would
+ * need cpu_feature(), is used by no unit here. */
+#define CONFIG_GENERIC_CPU_AUTOPROBE 1
 #define CONFIG_TINY_RCU 1
 #define CONFIG_TINY_SRCU 1
 /* Record balanced atomic/RCU sections; this enables no scheduling. */

@@ -6,6 +6,9 @@
 #define _ASM_STELA_STRING_H
 
 #include <linux/types.h>
+/* x86's asm/string_64.h includes this, so a unit that sees linux/string.h may
+ * define static keys without it (i915's i915_memcpy.c). */
+#include <linux/jump_label.h>
 
 #define __HAVE_ARCH_MEMCPY
 #define __HAVE_ARCH_MEMMOVE
