@@ -187,7 +187,7 @@ fn refuses_what_it_cannot_evaluate_even_when_inactive() {
         ("pattern", "drv-y += $(patsubst %.c,%.o,a.c)\n", ""),
         ("escape", "include $(src)/../Kbuild\n", ""),
         ("source", "drv-y += core/a.c\n", ""),
-        ("recursive", "a-y += a.o\ndrv-y += $(a-y)\n", ""),
+        ("cycle", "a-y += $(drv-y)\ndrv-y += $(a-y)\n", ""),
         ("undefined", "drv-y := $(missing-y)\n", ""),
         (
             "module",
@@ -201,7 +201,6 @@ fn refuses_what_it_cannot_evaluate_even_when_inactive() {
         ),
         ("unbalanced", "ifdef CONFIG_X86\ndrv-y += a.o\n", ""),
         ("stray", "endif\n", ""),
-        ("flag", "ccflags-y += -DDEBUG\n", ""),
         ("option", "ccflags-y += $(call cc-option, -DDEBUG)\n", ""),
         ("assigned flags", "ccflags-y := -I$(src)\n", ""),
         ("outside", "ccflags-y += -I$(srctree)/../include\n", ""),
@@ -215,10 +214,35 @@ fn refuses_what_it_cannot_evaluate_even_when_inactive() {
         ("loop", "include $(src)/Kbuild\n", ""),
     ] {
         let root = tree(name, &[("Kbuild", text)]);
-        assert!(
-            Kbuild::read(&root, &config(header)).is_err(),
-            "{name} was accepted"
-        );
+        // Refused when read, or when the list is expanded.
+        let refused = Kbuild::read(&root, &config(header))
+            .map_or(true, |kbuild| kbuild.objects("drv").is_err());
+        assert!(refused, "{name} was accepted");
     }
     assert!(Config::parse("#define CONFIG_A 1\n#define CONFIG_A 1\n").is_err());
+}
+
+#[test]
+fn expands_references_where_used_and_keeps_definitions() {
+    let root = tree(
+        "expands",
+        &[(
+            "Kbuild",
+            "drv-y += $(gt-y)\n\
+             gt-y += gt/a.o\n\
+             gt-y += gt/b.o\n\
+             ccflags-y += -DI915 -DLEVEL=2\n\
+             no-header-test := a.h\n",
+        )],
+    );
+    let kbuild = Kbuild::read(&root, &config("")).unwrap();
+    // As Make does, a reference takes the variable's final value.
+    assert_eq!(kbuild.objects("drv").unwrap(), ["gt/a.o", "gt/b.o"]);
+    assert_eq!(
+        kbuild.defines,
+        [
+            ("I915".to_owned(), None),
+            ("LEVEL".to_owned(), Some("2".to_owned()))
+        ]
+    );
 }

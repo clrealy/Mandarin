@@ -22,7 +22,8 @@
 //! [`Kbuild::rules`], and the driver's build refuses any it does not carry out.
 //! A selector is Kbuild's `y`, `m`, `n` or a `$(...)` reference, of which
 //! `y` and `$(CONFIG_<X>)` are taken; a name whose part after its last hyphen
-//! is none of them, such as i915's `no-header-test`, has no selector.
+//! is none of them, such as i915's `no-header-test`, has no selector. A
+//! composite's `-objs` list, Kbuild's older spelling of `-y`, is refused.
 use std::{
     collections::BTreeMap,
     fs,
@@ -512,6 +513,10 @@ impl<'a> Statement<'a> {
                 Err(format!("unsupported target {target}"))
             };
         };
+        if selector == "objs" {
+            // Kbuild's older spelling of a composite's object list.
+            return Err(format!("{target} lists objects without a selector"));
+        }
         if !matches!(selector, "y" | "m" | "n") && !selector.starts_with("$(") {
             // No selector: a variable with hyphens in its name.
             return if target.split('-').all(identifier) {

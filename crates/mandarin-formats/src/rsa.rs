@@ -166,7 +166,7 @@ mod tests {
         let public = hex::decode("3082010a0282010100ab6a5a81c1a2b0afdd4e24b554773cb83c418a9594bdc84f2e4045d690a63615fce9c9714f435419009c32feec337d472cd0a13ea6278c8a669abca6606789f3f33513d095d92a1e3df2ea12e3b2052d1ef0309e6e85858f80b501f82e84f5e303b206582e5a78832653ccb28542711a1b60af67fb5b8f13ca7a42d2acd2090c2deac96f1d3f1c33460b6d42261132bcb86a75069eb44abb156ca52c7e486a944b689b6a1aaf23403d6f2ae0427115e8a978d6a24a9c72023c6bc88a8f3d8a48d87a2a451b0cc664e868bbad175b40a329e36cc8bd5ce1c0a23c9bcb0050e69e100efb6047d2df38782c449725f64735214f1da788728f73caa01238494b97cf0203010001").unwrap();
         let signature = hex::decode("0fff416582ce163cac6e609896d5f856330f734b93b6109cb3d9ac6e5d2fc8fdf14bc7abf7faa10cf1d629de7cf654cbd8e7696b5cd0c7b121284b09c8362141abfb92738b175abb7256864cfd5dbc8c82ab9c3d0a7ac9b55fff32f8c636fd836f6ee446f76c01a027ea0c7c901c7f79e381f3b27cd956413f284c81fc2e97fd1cb3610f549e7b2fdecdba5f208756d8bdb0a347ac535fa1d5b5c3a6b8f1b5422729b216eaf9b79cc1e9706f2d6b6bbe9d0ec82d227b195b443a1e66d59bddfa652cd13450d7adc61cc1dbf55912fca28b32d4c1d031209ac34adc6c74f0cd566107b3bbc9b559d8c66e2d370a766d4985abd83130980b60188d5ed74b369853").unwrap();
         let key = Key::parse(&public).unwrap();
-        let message = b"Mandarin synthetic RSA verification vector";
+        let message = b"Stela synthetic RSA verification vector";
         key.verify(message, &signature, Hash::Sha384).unwrap();
         assert!(key.verify(b"modified", &signature, Hash::Sha384).is_err());
         assert!(key.verify(message, &signature, Hash::Sha256).is_err());

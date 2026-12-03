@@ -1656,10 +1656,13 @@ fn records(region: &[u8], header: &Header) -> Vec<BootStart> {
     starts
 }
 
+/// A boot marker's start, before the boot's number.
+const MARKER: &[u8] = b"=== MANDARIN BOOT ";
+
 /// The boot whose marker `line` starts with: `=== MANDARIN BOOT n ===` and the
 /// line's end or its note.
 fn marker_of(line: &[u8]) -> Option<u64> {
-    let rest = line.strip_prefix(b"=== MANDARIN BOOT ")?;
+    let rest = line.strip_prefix(MARKER)?;
     let digits = rest.iter().take_while(|byte| byte.is_ascii_digit()).count();
     let boot = core::str::from_utf8(&rest[..digits]).ok()?.parse().ok()?;
     let after = rest[digits..].strip_prefix(b" ===")?;
@@ -1815,7 +1818,7 @@ fn merged(region: &[u8], copy: &Header, smaller: u64) -> Log {
                 stream.extend_from_slice(
                     format!("=== MANDARIN BOOT {}", boot + copy.boots).as_bytes(),
                 );
-                stream.extend_from_slice(&line[15 + digits..]);
+                stream.extend_from_slice(&line[MARKER.len() + digits..]);
             }
             _ => stream.extend_from_slice(line),
         }

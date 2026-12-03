@@ -83,11 +83,7 @@ fn cards_initialize_and_complete_io() {
                 assert_eq!(card.identity().serial, "42-12345678");
                 assert_eq!(
                     card.identity().model,
-                    if kind == Kind::Sd {
-                        "MANDARIN"
-                    } else {
-                        "MANDARIN1"
-                    }
+                    if kind == Kind::Sd { "MNDRN" } else { "MNDRN1" }
                 );
                 assert!(host.poll().unwrap().is_none());
                 let mut bytes = vec![0xa5; 128 * 512];

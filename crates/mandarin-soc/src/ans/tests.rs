@@ -289,7 +289,7 @@ fn private_identify_matches_features_and_partition_capacity() {
     // The original AP builder selects CNS 1 for its NSID-zero query.
     rig.submit(0, 0, 6, 0, DATA, [1, 0, 0, 0, 0, 0]).unwrap();
     assert_eq!(rig.bytes(DATA + 0x204, 4), 1u32.to_le_bytes());
-    assert_eq!(&rig.bytes(DATA + 0xc00, 16)[..14], b"Mandarin ANS2 1.0");
+    assert_eq!(&rig.bytes(DATA + 0xc00, 16)[..14], b"MNDRN ANS2 1.0");
     assert_eq!(rig.bytes(DATA + 0xc1c, 2), [0, 1]);
     assert_eq!(rig.bytes(DATA + 0xc21, 3), [1, 0, 1]);
     assert_eq!(rig.bytes(DATA + 0xe06, 2), 1u16.to_le_bytes());

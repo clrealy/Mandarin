@@ -147,13 +147,13 @@ pub(super) const KEK_BYTES: usize = KEK_HEADER + SEALED_BYTES;
 const VEK_HEADER: usize = 4 + 4 + 2 * UUID_BYTES;
 pub(super) const VEK_BYTES: usize = VEK_HEADER + 2 * SEALED_BYTES;
 
-const ROOT_DOMAIN: &[u8] = b"Mandarin SEP volume keys v1\0";
-const PROTECTOR_DOMAIN: &[u8] = b"Mandarin SEP KEK protector v1\0";
-const SYSTEM_DOMAIN: &[u8] = b"Mandarin SEP system VEK v1\0";
-const KEK_DOMAIN: &[u8] = b"Mandarin SEP KEK v1\0";
-const SYSTEM_VEK_DOMAIN: &[u8] = b"Mandarin SEP system-sealed VEK v1\0";
-const USER_VEK_DOMAIN: &[u8] = b"Mandarin SEP user-sealed VEK v1\0";
-const USER_KEY_DOMAIN: &[u8] = b"Mandarin SEP KEK-derived VEK key v1\0";
+const ROOT_DOMAIN: &[u8] = b"Stela SEP volume keys v1\0";
+const PROTECTOR_DOMAIN: &[u8] = b"Stela SEP KEK protector v1\0";
+const SYSTEM_DOMAIN: &[u8] = b"Stela SEP system VEK v1\0";
+const KEK_DOMAIN: &[u8] = b"Stela SEP KEK v1\0";
+const SYSTEM_VEK_DOMAIN: &[u8] = b"Stela SEP system-sealed VEK v1\0";
+const USER_VEK_DOMAIN: &[u8] = b"Stela SEP user-sealed VEK v1\0";
+const USER_KEY_DOMAIN: &[u8] = b"Stela SEP KEK-derived VEK key v1\0";
 
 const UNINTERPRETED: &str = "SEP volume keys: keybag handle and parameters are not interpreted";
 const UNRECORDED_COMMIT: &str =

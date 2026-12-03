@@ -55,9 +55,9 @@ const COMPACT_TAG_BYTES: usize = 8;
 /// "Mandarin inline key", format 1: AES-128-XTS sealed under the boot's key.
 const HEADER: [u8; 4] = [b'S', b'I', b'K', 1];
 const CARRIED: usize = 16;
-const INLINE_DOMAIN: &[u8] = b"Mandarin inline key v1\0";
-const TAG_DOMAIN: &[u8] = b"Mandarin SIV tag v1\0";
-const PAD_DOMAIN: &[u8] = b"Mandarin SIV pad v1\0";
+const INLINE_DOMAIN: &[u8] = b"Stela inline key v1\0";
+const TAG_DOMAIN: &[u8] = b"Stela SIV tag v1\0";
+const PAD_DOMAIN: &[u8] = b"Stela SIV pad v1\0";
 
 /// Seal `key` under `wrapping`, bound to `domain` and `aad`: a synthetic IV
 /// over all three, then `key` encrypted with a pad derived from the IV.

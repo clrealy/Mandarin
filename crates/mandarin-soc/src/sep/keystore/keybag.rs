@@ -202,13 +202,13 @@ pub(super) const BAD_PASSCODE_STATUS: u8 = 0xf8;
 pub(super) const BAD_PASSCODE: &str = "SEP keybag passcode does not open the bag";
 pub(super) const BLOB_BYTES: usize = HEADER_BYTES + 2 * SEALED_BYTES + MAC_BYTES;
 
-const ROOT_DOMAIN: &[u8] = b"Mandarin SEP keybags v1\0";
-const BAG_DOMAIN: &[u8] = b"Mandarin SEP keybag key v1\0";
-const SECRET_DOMAIN: &[u8] = b"Mandarin SEP keybag passcode v1\0";
-const KEK_DOMAIN: &[u8] = b"Mandarin SEP keybag KEK v1\0";
-const DEVICE_DOMAIN: &[u8] = b"Mandarin SEP keybag device seed v1\0";
-const PASSCODE_DOMAIN: &[u8] = b"Mandarin SEP keybag passcode seed v1\0";
-const MAC_DOMAIN: &[u8] = b"Mandarin SEP keybag blob v1\0";
+const ROOT_DOMAIN: &[u8] = b"Stela SEP keybags v1\0";
+const BAG_DOMAIN: &[u8] = b"Stela SEP keybag key v1\0";
+const SECRET_DOMAIN: &[u8] = b"Stela SEP keybag passcode v1\0";
+const KEK_DOMAIN: &[u8] = b"Stela SEP keybag KEK v1\0";
+const DEVICE_DOMAIN: &[u8] = b"Stela SEP keybag device seed v1\0";
+const PASSCODE_DOMAIN: &[u8] = b"Stela SEP keybag passcode seed v1\0";
+const MAC_DOMAIN: &[u8] = b"Stela SEP keybag blob v1\0";
 
 /// Said once per boot, when the first bag is created or loaded.
 pub(super) const AT_REST: &str = "user data protection uses a key stored on this disk; it stops a wrong passcode at the login window, but not someone who reads the disk.";

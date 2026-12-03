@@ -37,8 +37,8 @@ pub(super) const CLASS: u32 = 13;
 pub(super) const OPTIONS: [u32; 2] = [0, 1];
 const VERSION: u8 = 1;
 const SEED_BYTES: usize = 32;
-const SCALAR_DOMAIN: &[u8] = b"Mandarin SEP reference P-256 scalar v1\0";
-const MAC_DOMAIN: &[u8] = b"Mandarin SEP reference descriptor MAC v1\0";
+const SCALAR_DOMAIN: &[u8] = b"Stela SEP reference P-256 scalar v1\0";
+const MAC_DOMAIN: &[u8] = b"Stela SEP reference descriptor MAC v1\0";
 const MAX_ATTEMPTS: u32 = 256;
 const PRIME: U256 =
     U256::from_be_hex("ffffffff00000001000000000000000000000000ffffffffffffffffffffffff");

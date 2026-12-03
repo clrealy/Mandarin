@@ -38,7 +38,7 @@ pub(super) fn identify(medium: &Medium, data: &mut [u8]) -> Result<()> {
     put32(data, 0x204, medium.namespaces.len() as u32);
     // Emulated die: Mandarin's choice, consumed at 0x3db252c
     // and 0x3db2a34 as the NUL-terminated msp-version string.
-    ascii_z(&mut data[0xc00..0xc10], b"Mandarin ANS2 1.0");
+    ascii_z(&mut data[0xc00..0xc10], b"MNDRN ANS2 1.0");
     // Emulated die: Mandarin's choice, consumed at 0x3db2548,
     // 0x3db26b0 and 0x3db26fc as MSP part S3E, revision A1.
     data[0xc1c] = 0;

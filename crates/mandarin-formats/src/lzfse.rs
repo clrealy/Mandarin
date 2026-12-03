@@ -1133,12 +1133,12 @@ mod tests {
 
     #[test]
     fn decodes_stored_blocks_and_enforces_the_limit() {
-        assert_eq!(decode(&stored(b"mandarin"), 5).unwrap(), b"mandarin");
-        assert_eq!(decode(&stored(b"mandarin"), 4), Err(LzfseError::Limit));
-        let mut truncated = stored(b"mandarin");
+        assert_eq!(decode(&stored(b"stela"), 5).unwrap(), b"stela");
+        assert_eq!(decode(&stored(b"stela"), 4), Err(LzfseError::Limit));
+        let mut truncated = stored(b"stela");
         truncated.pop();
         assert_eq!(decode(&truncated, 64), Err(LzfseError::Truncated));
-        let mut trailing = stored(b"mandarin");
+        let mut trailing = stored(b"stela");
         trailing.push(0);
         assert!(matches!(
             decode(&trailing, 64),
@@ -1229,7 +1229,7 @@ mod tests {
             b"device ",
             b"tree ",
             b"\0\0\0\0",
-            b"mandarin ",
+            b"stela ",
             b"\xff\xfe",
             b"preboot ",
         ];

@@ -114,12 +114,12 @@ pub(super) const WRAPPED_BYTES: usize = HEADER + SEALED_BYTES;
 const EK_MAGIC: [u8; 4] = *b"SEK1";
 pub(super) const WRAPPED_EK_BYTES: usize = EK_MAGIC.len() + SEALED_BYTES;
 
-const CLASS_ROOT_DOMAIN: &[u8] = b"Mandarin SEP class keys v1\0";
-const CLASS_KEY_DOMAIN: &[u8] = b"Mandarin SEP class key v1\0";
-const FILE_KEY_DOMAIN: &[u8] = b"Mandarin SEP per-file key v1\0";
-const EK_DOMAIN: &[u8] = b"Mandarin SEP EK v1\0";
-const EPHEMERAL_DOMAIN: &[u8] = b"Mandarin SEP ephemeral key v1\0";
-const IV_KEY_DOMAIN: &[u8] = b"Mandarin SEP per-file IV key v1\0";
+const CLASS_ROOT_DOMAIN: &[u8] = b"Stela SEP class keys v1\0";
+const CLASS_KEY_DOMAIN: &[u8] = b"Stela SEP class key v1\0";
+const FILE_KEY_DOMAIN: &[u8] = b"Stela SEP per-file key v1\0";
+const EK_DOMAIN: &[u8] = b"Stela SEP EK v1\0";
+const EPHEMERAL_DOMAIN: &[u8] = b"Stela SEP ephemeral key v1\0";
+const IV_KEY_DOMAIN: &[u8] = b"Stela SEP per-file IV key v1\0";
 /// `iv_key_len`, the only length `_return_ek` accepts.
 const IV_KEY_BYTES: usize = 16;
 

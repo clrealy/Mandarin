@@ -42,7 +42,7 @@ use zeroize::Zeroizing;
 /// The LocalPolicy digest size: `ronh`, `lpnh` and `nsih` are each SHA-384.
 pub const DIGEST_BYTES: usize = 48;
 /// The domain of the LocalPolicy signing key's scalar.
-const SCALAR_DOMAIN: &[u8] = b"Mandarin SEP LocalPolicy key v1\0";
+const SCALAR_DOMAIN: &[u8] = b"Stela SEP LocalPolicy key v1\0";
 
 /// An in-progress policy-nonce update: the proposed nonce awaiting `end`.
 pub struct Update {

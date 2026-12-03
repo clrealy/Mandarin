@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-DefinitionBlock ("dynamic-host.aml", "DSDT", 2, "MANDARIN", "DYNHOST", 1)
+DefinitionBlock ("dynamic-host.aml", "DSDT", 2, "STELA", "DYNHOST", 1)
 {
     Name (DDBH, Zero)
     Name (UNLD, Zero)

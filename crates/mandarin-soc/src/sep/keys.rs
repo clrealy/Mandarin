@@ -11,8 +11,8 @@ use mandarin_contracts::refuse;
 use mandarin_crypto::Sha256;
 use zeroize::Zeroizing;
 
-const UID_DOMAIN: &[u8] = b"Mandarin SEP UID v1\0";
-const GID_DOMAIN: &[u8] = b"Mandarin SEP GID v1\0";
+const UID_DOMAIN: &[u8] = b"Stela SEP UID v1\0";
+const GID_DOMAIN: &[u8] = b"Stela SEP GID v1\0";
 /// A Mandarin API bound, not a SEP hardware limit.
 const MAX_CONTEXT_BYTES: usize = 1024;
 pub const ROOT_BYTES: usize = 32;

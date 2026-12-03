@@ -16,7 +16,7 @@ volume="$(echo "$attached" | awk '$2 ~ /^41504653/ {print $1; exit}')"
 mkdir "$work/mount"
 diskutil mount -mountPoint "$work/mount" "$volume" >/dev/null
 mkdir -p "$work/mount/System/Library/CoreServices"
-printf 'sealed by apfs_prepare_cryptex\n' > "$work/mount/System/Library/CoreServices/mandarin.txt"
+printf 'sealed by apfs_prepare_cryptex\n' > "$work/mount/System/Library/CoreServices/stela.txt"
 sync
 diskutil unmount "$volume" >/dev/null
 "$sealer" -M "$here/sealed.root_hash" "$volume" >/dev/null

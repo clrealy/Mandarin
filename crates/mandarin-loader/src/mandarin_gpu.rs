@@ -385,7 +385,7 @@ mod tests {
         let long = [("A".into(), HostValue::Text("x".repeat(500)))];
         assert_eq!(
             encode_host(&long).unwrap().len(),
-            13 + 4 + HOST_TEXT_BYTES + 1
+            16 + 4 + HOST_TEXT_BYTES + 1
         );
         assert!(encode_host(&[("Bad key".into(), HostValue::Number(1))]).is_err());
         assert_eq!(

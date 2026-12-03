@@ -152,7 +152,7 @@ fn inquiry_capacity_and_mode_pages_report_the_backing_disk() {
     let (data, residue, status) = run(&mut d, 1, 36, true, &[INQUIRY, 0, 0, 0, 36, 0], &[]);
     assert_eq!((residue, status), (0, PASSED));
     assert_eq!(data[0], 0);
-    assert_eq!(&data[8..16], b"MANDARIN   ");
+    assert_eq!(&data[8..16], b"MANDARIN");
     assert_eq!(&data[16..32], b"Host Disk       ");
     let (serial, _, _) = run(&mut d, 2, 255, true, &[INQUIRY, 1, 0x80, 0, 255, 0], &[]);
     assert_eq!(&serial[4..], SERIAL.as_bytes());

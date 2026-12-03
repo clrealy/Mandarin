@@ -22,7 +22,7 @@ pub(super) const KC_WRAP: u8 = 0x08;
 pub(super) const KC_UNWRAP: u8 = 0x45;
 
 const VARIANT: u32 = 0;
-const KEYCHAIN_DOMAIN: &[u8] = b"Mandarin SEP keychain key v1\0";
+const KEYCHAIN_DOMAIN: &[u8] = b"Stela SEP keychain key v1\0";
 const UNBOUND: &str = "SEP keychain keys: keybag handles are not interpreted, \
      and no class is ever locked";
 

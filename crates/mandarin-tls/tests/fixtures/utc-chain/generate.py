@@ -8,7 +8,7 @@ from cryptography.x509.oid import NameOID, ExtendedKeyUsageOID
 out = Path(__file__).parent
 keys = [ec.derive_private_key(n, ec.SECP256R1()) for n in (1, 2, 3)]
 names = [x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, n)]) for n in
-         ("Mandarin synthetic UTC root", "Mandarin synthetic UTC intermediate", "localhost")]
+         ("Stela synthetic UTC root", "Stela synthetic UTC intermediate", "localhost")]
 def date(year, month, day):
     return datetime.datetime(year, month, day, tzinfo=datetime.timezone.utc)
 def emit(name, serial, subject, issuer, key, signer, begin, end, ca):

@@ -201,7 +201,7 @@ mod tests {
         assert_eq!(container.superblock.volumes.len(), 1);
         assert!(container.superblock.xid > 1);
         let volumes = container.volumes()?;
-        assert_eq!(volumes[0].name, "Mandarin");
+        assert_eq!(volumes[0].name, "Stela");
         Ok(())
     }
 

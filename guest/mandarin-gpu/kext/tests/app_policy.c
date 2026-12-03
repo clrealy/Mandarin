@@ -67,10 +67,10 @@ plists(void)
 	    "    <key>CFBundleShortVersionString</key>\n\t<string>0.1.0</string>\n"
 	    "    <key>Escaped</key><string>a&amp;b</string>\n"
 	    "    <key>Flag</key><true/>\n"
-	    "    <key>Long</key><string>0123456789abcdef</string>\n"
+	    "    <key>Long</key><string>0123456789abcdef0123456789abcdef</string>\n"
 	    "    <key>Open</key><string>unterminated\n";
 	unsigned long length = sizeof info - 1;
-	char value[16];
+	char value[32];
 	CHECK(mandarin_app_plist_string(info, length, "CFBundleIdentifier", value, sizeof value));
 	CHECK(!strcmp(value, "org.mandarin.Mandarin"));
 	CHECK(mandarin_app_plist_string(info, length, "CFBundleShortVersionString", value, sizeof value));

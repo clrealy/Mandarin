@@ -233,19 +233,19 @@ mod tests {
 
     #[test]
     fn attribute_types_inflate_to_their_size() {
-        let text = b"mandarin decmpfs".repeat(50);
+        let text = b"stela decmpfs".repeat(50);
         let zlib = miniz_oxide::deflate::compress_to_vec_zlib(&text, 6);
         let mut attribute = header(3, text.len() as u64);
         attribute.extend(&zlib);
         assert!(!in_resource_fork(&attribute).unwrap());
         assert_eq!(decode(&attribute, None).unwrap(), text);
         // Stored zlib: the low nibble marker, then the bytes.
-        let attribute = [header(3, 5), vec![0xff], b"mandarin".to_vec()].concat();
-        assert_eq!(decode(&attribute, None).unwrap(), b"mandarin");
-        let attribute = [header(1, 5), b"mandarin".to_vec()].concat();
-        assert_eq!(decode(&attribute, None).unwrap(), b"mandarin");
+        let attribute = [header(3, 5), vec![0xff], b"stela".to_vec()].concat();
+        assert_eq!(decode(&attribute, None).unwrap(), b"stela");
+        let attribute = [header(1, 5), b"stela".to_vec()].concat();
+        assert_eq!(decode(&attribute, None).unwrap(), b"stela");
         // A size the data does not reach, or an unknown type, is refused.
-        let attribute = [header(1, 6), b"mandarin".to_vec()].concat();
+        let attribute = [header(1, 6), b"stela".to_vec()].concat();
         assert!(decode(&attribute, None).is_err());
         let error = decode(&header(5, 1), None).unwrap_err();
         assert_eq!(

@@ -799,8 +799,8 @@ fn lays_out_sptm_regions_and_patch_slots() -> Result<()> {
     assert_eq!(
         (REVISION, prepared_digest(&bundle)?),
         (
-            39,
-            "dd62a46eda177ad59d37d4ed80df3b3bc7ce706262a4f8a7b186598aedb9d7c7".to_owned()
+            40,
+            "e100b841f53231b8b5a701db685ecf77d832d382f0b3dd8156a97fde9f7b7afa".to_owned()
         )
     );
     let original = bundle

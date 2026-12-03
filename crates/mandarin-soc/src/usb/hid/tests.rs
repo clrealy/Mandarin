@@ -96,7 +96,7 @@ fn descriptors_describe_a_composite_keyboard_and_pointer() {
         setup(0x80, GET_DESCRIPTOR, 0x302, ENGLISH, 255),
         &[],
     );
-    assert_eq!(product.unwrap()[0], 2 + 2 * 27);
+    assert_eq!(product.unwrap()[0], 2 + 2 * 30);
     // The mouse is a boot mouse.
     assert_eq!(&full[59..68], &[9, 4, 2, 0, 1, 3, 1, 2, 0]);
     // A full-speed-only device STALLs the device qualifier.

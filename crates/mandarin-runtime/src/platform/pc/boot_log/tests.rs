@@ -80,8 +80,8 @@ fn a_device_that_keeps_no_writes_fails_the_check() {
     assert_eq!(
         writer.verify(&mut disk),
         Err(Unkept::Head {
-            stored: 0x15,
-            written: 0x1a
+            stored: 0x18,
+            written: 0x1d
         })
     );
     let mut blank = Recorder::new(HEADER_BYTES + 4096, 512);
@@ -175,7 +175,7 @@ fn boots_append_markers_on_512_and_4096_byte_blocks() {
             "{}",
             text(&log)
         );
-        assert_eq!(log.stream.len(), 21 + 11 + 320 + 7 + 1 + 21);
+        assert_eq!(log.stream.len(), 24 + 11 + 320 + 7 + 1 + 24);
     }
 }
 
@@ -337,10 +337,10 @@ fn a_pending_overflow_is_reported_in_the_stream() {
         writer.append(format!("line {line:02}\n").as_bytes());
     }
     writer.flush(&mut disk).unwrap();
-    // The marker (21 bytes) and 10 lines of 8 bytes; 64 are kept.
+    // The marker (24 bytes) and 10 lines of 8 bytes; 64 are kept.
     assert_eq!(
         text(&disk.log().unwrap()),
-        "[boot log dropped 37 bytes]\n\
+        "[boot log dropped 40 bytes]\n\
              line 02\nline 03\nline 04\nline 05\nline 06\nline 07\nline 08\nline 09\n"
     );
 }
@@ -1112,7 +1112,7 @@ fn a_boot_s_marker_carries_its_note_and_its_record_is_read_with_it() {
     );
     // Another boot's number with a note does not pass for this one's.
     let at = SMALL.record_at(1) as usize;
-    disk.disk.bytes[at..at + 22].copy_from_slice(b"=== MANDARIN BOOT 10 === ");
+    disk.disk.bytes[at..at + 25].copy_from_slice(b"=== MANDARIN BOOT 10 === ");
     assert!(disk.log().unwrap().starts.is_empty());
 }
 

@@ -43,7 +43,7 @@ const VARIANT: u32 = 1;
 const CLIENT: u64 = 1;
 /// Reply flags: the key is SEP-wrapped.
 const SEP_WRAPPED: u32 = 1 << 1;
-const MEDIA_DOMAIN: &[u8] = b"Mandarin SEP media key v1\0";
+const MEDIA_DOMAIN: &[u8] = b"Stela SEP media key v1\0";
 
 const UNINTERPRETED: &str =
     "SEP media keys: keybag handles are not interpreted, and no class is ever locked";

@@ -359,7 +359,7 @@ fn edid_of(
     let timing = detailed_timing_sized(mode, refresh, Some(size_mm))?;
     e[54..72].copy_from_slice(&timing);
     e[75] = 0xfc; // display name
-    e[77..77 + 6].copy_from_slice(b"Mandarin\n");
+    e[77..77 + 9].copy_from_slice(b"Mandarin\n");
     e[93] = 0xfd; // range limits
     let (offsets, rates) = range_limits(&timing)?;
     e[94] = offsets;

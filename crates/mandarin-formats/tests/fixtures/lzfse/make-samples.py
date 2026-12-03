@@ -4,7 +4,7 @@ make-samples.sh encodes them with macOS `compression_tool`.
 """
 import sys
 
-WORDS = [b"kernel ", b"collection ", b"device ", b"tree ", b"\0\0\0\0", b"mandarin ", b"\xff\xfe", b"preboot "]
+WORDS = [b"kernel ", b"collection ", b"device ", b"tree ", b"\0\0\0\0", b"stela ", b"\xff\xfe", b"preboot "]
 MASK = (1 << 64) - 1
 
 

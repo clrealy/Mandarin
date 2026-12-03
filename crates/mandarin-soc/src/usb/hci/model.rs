@@ -313,7 +313,7 @@ pub fn supported_commands() -> [u8; 64] {
 /// address. HCI order: the LAP's low octet first.
 pub fn address(ecid: u64) -> [u8; 6] {
     let mut hash = Sha256::new();
-    hash.update(b"Mandarin Bluetooth BD_ADDR");
+    hash.update(b"Stela Bluetooth BD_ADDR");
     hash.update(ecid.to_le_bytes());
     let digest = hash.finalize();
     let mut address: [u8; 6] = digest[..6]

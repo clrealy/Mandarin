@@ -1018,7 +1018,7 @@ mod tests {
         let empty = volume.lookup(device, "empty", true)?;
         assert_eq!(
             volume
-                .xattr(device, empty.oid, "com.mandarin.test")?
+                .xattr(device, empty.oid, "com.stela.test")?
                 .as_deref(),
             Some(&b"hello"[..])
         );
@@ -1035,7 +1035,7 @@ mod tests {
         let mut container = Container::open(fixture(), 0)?;
         let mut volume = container.volume_with_role(APFS_VOL_ROLE_PREBOOT)?;
         volume.encrypted = true;
-        assert_eq!(volume.name, "Mandarin");
+        assert_eq!(volume.name, "Stela");
         assert_eq!(
             volume.lookup(&mut container.device, "empty", true),
             Err(ApfsError::Encrypted)
@@ -1100,7 +1100,7 @@ mod tests {
         // Every file system object still reads under the seal's checks.
         let inode = volume.lookup(
             &mut container.device,
-            "System/Library/CoreServices/mandarin.txt",
+            "System/Library/CoreServices/stela.txt",
             false,
         )?;
         assert_eq!(
