@@ -1,17 +1,18 @@
-//! i915, compiled to size its port: the `i915-y` composite of its own
-//! Makefile, display included, built unchanged in Stela's Linux environment
-//! for the Gen9 GPUs (Skylake to Comet Lake) xe does not drive.
+//! i915: the `i915-y` composite of its own Makefile, display included,
+//! compiled unchanged in Stela's Linux environment, for the Gen9 GPUs
+//! (Skylake to Comet Lake) xe does not drive, and the kernel services it
+//! imports that the environment does not yet supply.
 //!
-//! This is a measurement, not a port. Each source is compiled on its own and
-//! a failure is recorded with its first error rather than stopping the
-//! build, so one build lists every source that does not compile yet. The
-//! objects that do compile are archived and joined to the image, whose
-//! import check (`image::link`) then names every kernel service they reach
-//! that the environment lacks: [`OPEN`] is empty, so that check fails and
-//! lists them all.
+//! Every source compiles. Each is compiled on its own, so that when one stops
+//! compiling every other failure is found by the same build: each is written
+//! with its first errors to `i915/sizing.txt`, and the build fails. The image's
+//! import check (`image::link`) holds [`OPEN`] to exactly the services the
+//! objects reach that the environment lacks or defines only as a trap, which
+//! is what remains of the port.
 //!
-//! xe's display code is i915's (`DRM_XE_DISPLAY`), so an image cannot link
-//! both as they stand: build with `i915-port` and without `xe-port`.
+//! No image carries it yet. xe's display code is i915's (`DRM_XE_DISPLAY`), so
+//! an image cannot link both as they stand: build with `i915-port` and without
+//! `xe-port`. No stack admits an Intel GPU to it either (`src/stack.rs`).
 use super::kbuild::{Config, Kbuild};
 use super::native::{self, Linux};
 use std::{
@@ -39,9 +40,120 @@ const KCONFIG: [(&str, &str); 2] = [
     ("CONFIG_DRM_I915_FORCE_PROBE", "\"\""),
 ];
 
-/// Nothing is listed, so the image's import check names every kernel
-/// service the compiled objects reach that the environment lacks.
-const OPEN: super::image::Open = &[];
+/// The kernel services i915 imports that Stela's Linux environment lacks, or
+/// defines only as a trap, by what i915 needs each for. Building fails when
+/// the imports change, so each supplied service leaves this list with its
+/// change.
+const OPEN: super::image::Open = &[
+    // Linux code runs on one processor; these reach the others.
+    (
+        "writing back and invalidating every processor's caches",
+        &["wbinvd_on_all_cpus"],
+    ),
+    ("cross-processor calls", &["on_each_cpu_cond_mask"]),
+    (
+        "user address spaces, for userptr objects and CPU mappings",
+        &[
+            "apply_to_page_range",
+            "compat_vma_mmap",
+            "find_vma",
+            "pin_user_pages_fast",
+            "unpin_user_pages",
+            "vm_mmap",
+            "zap_special_vma_range",
+        ],
+    ),
+    ("mapping device frames into the kernel", &["vmap_pfn"]),
+    (
+        "shmem writeback and the page cache, for the object shrinker",
+        &[
+            "folio_redirty_for_writepage",
+            "kernel_write",
+            "unlock_page",
+            "writeback_iter",
+        ],
+    ),
+    (
+        "memory-pressure notifiers, for the object shrinker",
+        &[
+            "register_oom_notifier",
+            "register_vmap_purge_notifier",
+            "unregister_oom_notifier",
+            "unregister_vmap_purge_notifier",
+        ],
+    ),
+    (
+        "the stolen memory range x86's early quirks reserve",
+        &["intel_graphics_stolen_res"],
+    ),
+    (
+        "I/O resource allocation, for stolen memory and BARs",
+        &[
+            "__devm_request_region",
+            "pci_bus_alloc_resource",
+            "pcibios_align_resource",
+            "release_resource",
+        ],
+    ),
+    (
+        "PCI D3cold control, for runtime power management",
+        &["pci_d3cold_disable", "pci_d3cold_enable"],
+    ),
+    (
+        "the intel_ips platform driver, for frequency control",
+        &["ips_link_to_i915_driver"],
+    ),
+    (
+        "relay channels, for GuC log capture",
+        &[
+            "relay_buf_full",
+            "relay_close",
+            "relay_flush",
+            "relay_open",
+            "relay_switch_subbuf",
+        ],
+    ),
+    (
+        "seq_file, for debugfs and sysfs text",
+        &[
+            "seq_lseek",
+            "seq_read",
+            "single_open",
+            "single_open_size",
+            "single_release",
+        ],
+    ),
+    (
+        "sysfs binary attributes, for the error state",
+        &["device_create_bin_file", "device_remove_bin_file"],
+    ),
+    (
+        "the driver core's device lookups and links",
+        &[
+            "class_find_device",
+            "device_find_child",
+            "device_link_del",
+            "platform_device_register_full",
+        ],
+    ),
+    (
+        "reopening a file without a VFS path",
+        &["stela_linux_reopen_unowned_path"],
+    ),
+    (
+        "rescheduling, lock and interrupt synchronization",
+        &[
+            "__cond_resched_lock",
+            "_atomic_dec_and_lock_irqsave",
+            "synchronize_hardirq",
+        ],
+    ),
+    ("the raw monotonic clock", &["ktime_get_raw_fast_ns"]),
+    (
+        "string and user-input parsing",
+        &["kstrtoint_from_user", "strim"],
+    ),
+];
 
 /// The unit of i915's own `module_init` (`i915_module.c`).
 const INITCALLS: UnitSpec = UnitSpec {
@@ -157,11 +269,11 @@ pub fn port(linux: &Linux) -> super::image::Driver {
     }
     let report = output.join("sizing.txt");
     write_report(&report, &kbuild, sources.len(), objects.len(), &failures);
-    println!(
-        "cargo:warning=i915 sizing: {} of {} sources compiled, {} did not; report at {}",
-        objects.len(),
-        sources.len(),
+    assert!(
+        failures.is_empty(),
+        "{} of i915's {} sources do not compile: {}",
         failures.len(),
+        sources.len(),
         report.display()
     );
     let initcall_compiler = initcalls::compiler(&build);
