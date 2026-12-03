@@ -660,7 +660,7 @@ pub(crate) fn carry() -> Option<u64> {
 
 /// Every piece's name, for [`carry`]'s borrow of them.
 const PIECE_NAMES: [[u16; 14]; PIECES] = {
-    let mut names = [[0; 11]; PIECES];
+    let mut names = [[0; 14]; PIECES];
     let mut index = 0;
     while index < PIECES {
         names[index] = piece_name(index);
