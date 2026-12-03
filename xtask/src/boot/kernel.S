@@ -13,7 +13,7 @@
 // while the virtual timer's FIQ switches between them. After SWITCHES switches it
 // disables the timer, leaves its results in X0-X7 and waits with nothing able
 // to wake it:
-//   x0 = 0x5354454c41204f4b ("MANDARIN OK"), or 0xbad for an unexpected exception
+//   x0 = 0x5354454c41204f4b ("STELA OK", from before the rename), or 0xbad for an unexpected exception
 //   x1, x2 = SVCs made by task A and task B
 //   x3 = timer switches
 //   x4, x5 = ESR and FAR of the EL2 data abort
