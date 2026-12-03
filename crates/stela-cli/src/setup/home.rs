@@ -1,11 +1,11 @@
-//! Plain `stela`: look at the plugged-in sticks and offer the one right next
+//! Plain `mandarin`: look at the plugged-in sticks and offer the one right next
 //! step, with a short list of other actions. Each action is the explicit
 //! command a script would run (`setup::command`), with the same consent
 //! rules: every question can be declined, and declining changes nothing.
 //!
 //! A stick is classified with the quick checks `status` makes (no piece is
-//! read whole): no Stela, an interrupted first create, an interrupted macOS
-//! switch, a newer or older Stela than this one, problems, or healthy.
+//! read whole): no Mandarin, an interrupted first create, an interrupted macOS
+//! switch, a newer or older Mandarin than this one, problems, or healthy.
 //! Without a terminal nothing is asked: the report names the command for
 //! each stick, and the run fails when one is due, unless `--yes` accepts
 //! it: then each due command runs as it would with `--yes`. On a terminal,
@@ -23,31 +23,31 @@ use std::{
 /// The smallest stick an installer is made on: one sold as 8 GB.
 pub(super) const NETWORK_MIN: u64 = 7 * 1024 * 1024 * 1024;
 
-/// What a stick holds, as plain `stela` sees it.
+/// What a stick holds, as plain `mandarin` sees it.
 pub(super) enum State {
-    /// No Stela setup.
+    /// No Mandarin setup.
     Empty,
     /// A first create that stopped part way.
     Interrupted,
     /// A macOS switch that stopped after the old copy was removed: the
     /// build it switches to.
     Replacing(String),
-    /// Made or last updated by a newer Stela: its version.
+    /// Made or last updated by a newer Mandarin: its version.
     Newer(String),
-    /// Made or last updated by an older Stela.
+    /// Made or last updated by an older Mandarin.
     Older,
     /// What `status` finds wrong.
     Damaged(Vec<String>),
     Healthy,
     /// A setup record, or the EFI partition that holds it, that cannot be
-    /// read: why. It may hold Stela, so it is never taken for empty.
+    /// read: why. It may hold Mandarin, so it is never taken for empty.
     Unreadable(String),
 }
 
 /// A plugged-in stick.
 pub(super) struct Stick {
     pub(super) disk: host::Disk,
-    /// The mounted volume that holds its Stela setup.
+    /// The mounted volume that holds its Mandarin setup.
     pub(super) volume: Option<PathBuf>,
     pub(super) record: Option<Record>,
     pub(super) state: State,
@@ -72,39 +72,39 @@ impl Stick {
     /// What it holds, in a few words.
     fn summary(&self) -> String {
         let stela = || match self.record.as_ref().and_then(|r| r.release.clone()) {
-            Some(version) => format!("Stela {version}"),
-            None => "Stela".into(),
+            Some(version) => format!("Mandarin {version}"),
+            None => "Mandarin".into(),
         };
         match &self.state {
             State::Empty if self.disk.bytes < NETWORK_MIN => {
                 "too small: an installer needs 8 GB or more".into()
             }
             State::Empty if self.disk.partitions.is_empty() => "empty".into(),
-            State::Empty => "no Stela on it".into(),
+            State::Empty => "no Mandarin on it".into(),
             State::Interrupted => "a create stopped part way".into(),
             State::Replacing(_) => format!("{}, a macOS switch stopped part way", stela()),
-            State::Newer(version) => format!("Stela {version}, newer than this stela"),
+            State::Newer(version) => format!("Mandarin {version}, newer than this mandarin"),
             State::Older => format!("{}, update available", stela()),
             State::Damaged(_) => format!("{}, needs repair", stela()),
             State::Healthy => stela(),
-            State::Unreadable(_) => "may hold Stela: its record cannot be read".into(),
+            State::Unreadable(_) => "may hold Mandarin: its record cannot be read".into(),
         }
     }
 
-    /// The stick with its state: `STELA · 64.0 GB · /dev/sdb · Stela 0.3.0,
+    /// The stick with its state: `STELA · 64.0 GB · /dev/sdb · Mandarin 0.3.0,
     /// update available`.
     pub(super) fn line(&self) -> String {
         format!("{} · {}", self.name(), self.summary())
     }
 
-    /// What its record says it installs: `Stela 0.3.0 · Offline · macOS
+    /// What its record says it installs: `Mandarin 0.3.0 · Offline · macOS
     /// 27.0.1 (26A434)`.
     fn details(&self) -> Option<String> {
         let record = self.record.as_ref()?;
         Some(format!(
             "{} · {} · macOS {}",
             match &record.release {
-                Some(version) => format!("Stela {version}"),
+                Some(version) => format!("Mandarin {version}"),
                 None => "Stela 0.3 or older".into(),
             },
             record.install_kind().name(),
@@ -119,19 +119,19 @@ impl Stick {
             State::Empty if self.disk.bytes < NETWORK_MIN => None,
             // Without a terminal, erasing needs the stick typed back.
             State::Empty => Some(format!(
-                "stela create {} --confirm-disk {}",
+                "mandarin create {} --confirm-disk {}",
                 self.path(),
                 host::size_text(self.disk.bytes).replace(' ', "")
             )),
             _ => self.due().map(|action| match several {
-                true => format!("stela {} {}", super::command_words(&action), self.path()),
-                false => format!("stela {}", super::command_words(&action)),
+                true => format!("mandarin {} {}", super::command_words(&action), self.path()),
+                false => format!("mandarin {}", super::command_words(&action)),
             }),
         }
     }
 
-    /// What a Stela stick needs, if anything: `repair` finishes or puts
-    /// back, `update` brings an older one to this Stela.
+    /// What a Mandarin stick needs, if anything: `repair` finishes or puts
+    /// back, `update` brings an older one to this Mandarin.
     fn due(&self) -> Option<Action> {
         match &self.state {
             State::Interrupted | State::Replacing(_) | State::Damaged(_) => Some(Action::Repair),
@@ -141,7 +141,7 @@ impl Stick {
     }
 }
 
-/// `action` on `stick`, with the options plain `stela` was given.
+/// `action` on `stick`, with the options plain `mandarin` was given.
 fn maintenance(request: &Request, stick: &Stick, action: Action) -> Request {
     Request {
         action,
@@ -153,7 +153,7 @@ fn maintenance(request: &Request, stick: &Stick, action: Action) -> Request {
     }
 }
 
-/// `27.2 (26B123)`, or the build alone when Stela does not know it.
+/// `27.2 (26B123)`, or the build alone when Mandarin does not know it.
 pub(super) fn macos_name(build: &str) -> String {
     match builds::SUPPORTED.iter().find(|entry| entry.build == build) {
         Some(entry) => format!("{} ({build})", entry.version),
@@ -162,7 +162,7 @@ pub(super) fn macos_name(build: &str) -> String {
 }
 
 /// Every removable disk of this computer with a medium in it, classified;
-/// Stela sticks first. A card reader without a card lists as a disk of no
+/// Mandarin sticks first. A card reader without a card lists as a disk of no
 /// size (Linux's `lsblk`, a Windows geometry query that fails): it is no
 /// stick.
 pub(super) fn sticks(environment: &Environment<'_>) -> Result<Vec<Stick>> {
@@ -173,7 +173,7 @@ pub(super) fn sticks(environment: &Environment<'_>) -> Result<Vec<Stick>> {
         .filter(|disk| disk.erasable() && disk.bytes != 0)
         .map(|disk| classify(environment, disk))
         .collect();
-    // Sticks that hold or may hold Stela first.
+    // Sticks that hold or may hold Mandarin first.
     sticks.sort_by_key(|stick| matches!(stick.state, State::Empty));
     Ok(sticks)
 }
@@ -298,12 +298,12 @@ pub(super) fn report(sticks: &[Stick]) -> (String, bool) {
             State::Newer(version) => {
                 let _ = writeln!(
                     text,
-                    "  This stela is {}. Download stela {version} or newer to change this stick.",
+                    "  This mandarin is {}. Download mandarin {version} or newer to change this stick.",
                     release::CURRENT
                 );
             }
             State::Older => {
-                let _ = writeln!(text, "  This stela is {}.", release::CURRENT);
+                let _ = writeln!(text, "  This mandarin is {}.", release::CURRENT);
             }
             State::Damaged(problems) => {
                 for problem in problems {
@@ -317,7 +317,7 @@ pub(super) fn report(sticks: &[Stick]) -> (String, bool) {
         }
         match stick.next(several) {
             Some(command) => {
-                // Only a stick that holds Stela can be due: a blank one may
+                // Only a stick that holds Mandarin can be due: a blank one may
                 // be meant for anything.
                 due |= stick.record.is_some();
                 let _ = writeln!(text, "Next: {command}");
@@ -332,7 +332,7 @@ pub(super) fn report(sticks: &[Stick]) -> (String, bool) {
     (text, due)
 }
 
-/// Plain `stela`: what it mounts to look at the sticks is unmounted when it
+/// Plain `mandarin`: what it mounts to look at the sticks is unmounted when it
 /// ends.
 pub(super) fn run(environment: &Environment<'_>, request: Request) -> Result<()> {
     let _mounted = super::Mounted::hold(environment.host);
@@ -345,7 +345,7 @@ pub(super) fn run(environment: &Environment<'_>, request: Request) -> Result<()>
             return Ok(());
         }
         // `--yes` accepts what is due: each stick's command runs as
-        // `stela update --yes` or `stela repair --yes` would.
+        // `mandarin update --yes` or `mandarin repair --yes` would.
         if !request.yes {
             return Err(Due.into());
         }
@@ -356,7 +356,7 @@ pub(super) fn run(environment: &Environment<'_>, request: Request) -> Result<()>
         }
         return Ok(());
     }
-    ui.intro(&format!("Stela {}", release::CURRENT))?;
+    ui.intro(&format!("Mandarin {}", release::CURRENT))?;
     match look(environment, request) {
         // Escape at a question stops there; what ran before it stays done.
         Err(error) if super::ui::cancelled(&error) => ui.cancel("Stopped."),
@@ -416,7 +416,7 @@ fn quit(ui: &dyn Ui) -> Result<()> {
     ui.cancel("Nothing was changed.")
 }
 
-/// What can be done with a Stela stick from plain `stela`.
+/// What can be done with a Mandarin stick from plain `mandarin`.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Choice {
     /// Finish an interrupted create.
@@ -513,7 +513,7 @@ fn switch_bytes(environment: &Environment<'_>, record: &Record, build: &str) -> 
         .filter(|&bytes| bytes > 0)
 }
 
-/// A complete stick that this stela may change.
+/// A complete stick that this mandarin may change.
 fn settled(stick: &Stick) -> bool {
     matches!(
         stick.state,
@@ -551,7 +551,7 @@ fn choices(stick: &Stick, offers: &Offers) -> Vec<Choice> {
         all.push(Choice::Status);
     }
     all.push(Choice::Logs);
-    // A newer Stela's stick is changed by that Stela only.
+    // A newer Mandarin's stick is changed by that Mandarin only.
     if !matches!(stick.state, State::Newer(_)) {
         all.push(Choice::Erase);
     }
@@ -577,7 +577,7 @@ fn row(choice: Choice, stick: &Stick, offers: &Offers, first: bool) -> super::wi
         }
         Choice::Update if first => ("Update".into(), ""),
         Choice::Update => (
-            format!("Update to Stela {}", release::CURRENT),
+            format!("Update to Mandarin {}", release::CURRENT),
             offers.update.as_str(),
         ),
         Choice::Repair => (
@@ -678,7 +678,7 @@ fn act(environment: &Environment<'_>, request: Request, stick: Stick) -> Result<
         }
         State::Newer(version) => {
             ui.warning(&format!(
-                "This stick has Stela {version}, newer than this stela ({}). Download stela \
+                "This stick has Mandarin {version}, newer than this mandarin ({}). Download mandarin \
                  {version} or newer to change it.",
                 release::CURRENT
             ))?;
@@ -687,7 +687,7 @@ fn act(environment: &Environment<'_>, request: Request, stick: Stick) -> Result<
         State::Older => {
             ui.info(&offers.update)?;
             first(
-                &format!("Update this stick to Stela {}?", release::CURRENT),
+                &format!("Update this stick to Mandarin {}?", release::CURRENT),
                 &[Choice::Update],
             )?
         }
@@ -705,7 +705,7 @@ fn act(environment: &Environment<'_>, request: Request, stick: Stick) -> Result<
         // Erasing it is a choice of its own, never the way in.
         State::Unreadable(reason) => {
             ui.warning(&format!(
-                "This stick may hold Stela, but stela cannot read it: {}",
+                "This stick may hold Mandarin, but mandarin cannot read it: {}",
                 sentence(reason)
             ))?;
             Choice::Other
@@ -802,11 +802,11 @@ fn update_text(environment: &Environment<'_>, record: Option<&Record>) -> String
             sources::locate(environment, &lookup).ok()
         });
     match download {
-        None => "Updates Stela on the stick; its boot files stay.".into(),
+        None => "Updates Mandarin on the stick; its boot files stay.".into(),
         Some(source) => match sources::download_bytes(&source) {
-            0 => "Updates Stela on the stick and prepares the boot files again.".into(),
+            0 => "Updates Mandarin on the stick and prepares the boot files again.".into(),
             bytes => format!(
-                "Updates Stela on the stick and prepares the boot files again (downloads {}).",
+                "Updates Mandarin on the stick and prepares the boot files again (downloads {}).",
                 host::size_text(bytes)
             ),
         },
@@ -894,7 +894,7 @@ fn macos_text(environment: &Environment<'_>, record: &Record, build: &str) -> Ma
 
 /// Switch the stick to `build`: when the question that offered it named
 /// what it downloads and removes (`named`), the switch asks nothing more;
-/// otherwise it asks as `stela update --macos` does.
+/// otherwise it asks as `mandarin update --macos` does.
 fn change_macos(
     environment: &Environment<'_>,
     request: &Request,
@@ -943,7 +943,7 @@ pub(super) fn perform(environment: &Environment<'_>, request: Request) -> Result
 }
 
 /// How a run that changed the stick closes.
-const DONE: &str = "Done. Check it any time with `stela status`.";
+const DONE: &str = "Done. Check it any time with `mandarin status`.";
 
 /// Run `request` and show what it did, or save it to the request's output
 /// file; and the line that closes the run: where the file went, what

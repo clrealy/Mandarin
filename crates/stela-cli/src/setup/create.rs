@@ -234,7 +234,7 @@ pub(super) fn describe_install(plan: &InstallPlan, prepared: u64, text: &mut Str
         if medium.expected.sha1.is_none() {
             writeln!(
                 text,
-                "  note           this IPSW was not downloaded by stela, so it is checked against \
+                "  note           this IPSW was not downloaded by mandarin, so it is checked against \
                  its own contents only"
             )?;
         }
@@ -348,9 +348,9 @@ struct Resume {
     name: String,
     ecid: Ecid,
     /// Its restore bundles, when every one is intact and of the generation
-    /// this stela prepares; else empty, and they are prepared again.
+    /// this mandarin prepares; else empty, and they are prepared again.
     bundles: Vec<bundle::Bundle>,
-    /// Its bundles of another generation, which an older stela prepared:
+    /// Its bundles of another generation, which an older mandarin prepared:
     /// removed before the new ones are copied.
     stale: Vec<bundle::Bundle>,
     /// Its install medium of the build: `plan_install` keeps it when intact
@@ -431,7 +431,7 @@ impl Resume {
                 install.name
             ));
         }
-        // Bundles an older stela prepared are prepared again, as damaged
+        // Bundles an older mandarin prepared are prepared again, as damaged
         // ones are; the rest of the setup is kept.
         let generation = environment.generation();
         let Some(ecid) = install.ecid else {
@@ -443,7 +443,7 @@ impl Resume {
         if !differences.is_empty() {
             bail!(
                 "this stick holds a create that stopped and differs from this one: {}. Finish it \
-                 with {}, or start over with `stela create` on the stick's whole disk, which \
+                 with {}, or start over with `mandarin create` on the stick's whole disk, which \
                  erases it",
                 differences.join(", "),
                 super::fix(&command.usb, "repair")
@@ -573,7 +573,7 @@ pub(super) struct Plan {
     pub(super) local_image: Option<PathBuf>,
     /// The key file's passphrase, for `--wifi`.
     pub(super) wifi_passphrase: Option<String>,
-    /// The bundles an older stela prepared for the interrupted setup this
+    /// The bundles an older mandarin prepared for the interrupted setup this
     /// one resumes, which its own replace.
     pub(super) stale_bundles: Vec<bundle::Bundle>,
 }
@@ -592,7 +592,7 @@ pub(super) fn plan(
         true => match super::record::interrupted(host, &esp, &command.usb) {
             Some(previous) => Some(previous),
             None => bail!(
-                "{} already holds Stela. Update it with {} or {}, or {}",
+                "{} already holds Mandarin. Update it with {} or {}, or {}",
                 command.usb.display(),
                 super::fix(&command.usb, "update"),
                 super::fix(&command.usb, "update --macos VERSION"),
@@ -745,7 +745,7 @@ pub(super) fn plan(
             notes.push(previous.resume_summary());
             if !resume.stale.is_empty() {
                 notes.push(
-                    "an older stela wrote the boot files on the stick: they are prepared again"
+                    "an older mandarin wrote the boot files on the stick: they are prepared again"
                         .into(),
                 );
             }
@@ -866,7 +866,7 @@ pub(super) fn describe(plan: &Plan) -> Result<String> {
     match checked.nor_image {
         Some(_) => writeln!(
             text,
-            "  writes         this stick, and Stela's machine state on {}",
+            "  writes         this stick, and Mandarin's machine state on {}",
             disk.state_description()
         )?,
         None => writeln!(text, "  writes         this stick only")?,
@@ -895,7 +895,7 @@ pub(super) fn setup(environment: &Environment<'_>, mut command: Request) -> Resu
         let found = found.with_context(|| format!("this computer lists no disk {disk}"))?;
         ensure!(
             found.erasable(),
-            "{disk} ({}) is an internal disk; stela erases only a removable USB stick",
+            "{disk} ({}) is an internal disk; mandarin erases only a removable USB stick",
             found.name
         );
         if let Some(why) = found.why_typed() {
@@ -933,7 +933,7 @@ pub(super) fn setup(environment: &Environment<'_>, mut command: Request) -> Resu
         if !command.confirmed && !typed_back {
             ensure!(
                 environment.ui.interactive(),
-                "stela cannot ask before erasing {disk} ({}, {}) without a terminal; pass \
+                "mandarin cannot ask before erasing {disk} ({}, {}) without a terminal; pass \
                  --confirm-disk with its model or size to erase it",
                 found.name,
                 host::size_text(found.bytes)
@@ -1122,7 +1122,7 @@ pub(super) fn setup(environment: &Environment<'_>, mut command: Request) -> Resu
             disk.apple_region
         ),
         disk => format!(
-            "choose \"{INSTALL_CHOICE}\" in Stela's startup choices to install macOS onto \
+            "choose \"{INSTALL_CHOICE}\" in Mandarin's startup choices to install macOS onto \
              {target}, then boot from the stick again, which starts the installed macOS",
             target = disk.apple_region
         ),
@@ -1217,7 +1217,7 @@ pub(super) fn missing_directories(root: &Path, path: &Path) -> Vec<PathBuf> {
 pub(super) fn apply(environment: &Environment<'_>, plan: Plan) -> Result<()> {
     let mut record = plan.record;
     let esp = record.esp.clone();
-    // An older stela's bundles go while the record on the stick still names
+    // An older mandarin's bundles go while the record on the stick still names
     // them, so a stop here leaves nothing it does not name.
     super::record::remove_bundles(&record, &plan.stale_bundles)?;
     // Recorded before the first write, so an interrupted setup can be undone.

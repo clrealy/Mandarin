@@ -1,5 +1,5 @@
 //! The boot bundles on the USB: one for each macOS build setup keeps, each
-//! Stela machine (its ECID is in the bundle's `/chosen`), [`Generation`]
+//! Mandarin machine (its ECID is in the bundle's `/chosen`), [`Generation`]
 //! (the boot-bundle schema `stela.efi` reads it with, and the revision of
 //! the loader that prepared it) and [`Kind`], in
 //! `stela/boot/<build>/<leaf>` of the USB's FAT32 data partition:
@@ -8,9 +8,9 @@
 //!   --restore`), which the Install macOS choice boots;
 //! - `update-<ECID>`: a machine's update restore bundle (`stela-dev boot
 //!   prepare --restore --update`), which earlier setups' Update macOS
-//!   (Stela) choice booted; setup prepares none now;
+//!   (Mandarin) choice booted; setup prepares none now;
 //! - any of these with `-s<schema>` for another schema and `-r<revision>`
-//!   for another revision, so a Stela update that reads a new schema or
+//!   for another revision, so a Mandarin update that reads a new schema or
 //!   prepares a new revision writes its bundles beside the old ones before
 //!   it removes them.
 //!

@@ -27,7 +27,7 @@ pub(crate) fn select(prompt: &str, items: &[Item], initial: usize) -> Result<usi
     let term = Term::stderr();
     term.hide_cursor()?;
     let _cursor = Cursor(term.clone());
-    let theme = super::theme::Stela;
+    let theme = super::theme::Mandarin;
     let hints = items.iter().any(|item| !item.hint.is_empty());
     let mut chosen = initial;
     let mut printed = 0;

@@ -4,7 +4,7 @@
 //! superblocks past it, and near its end.
 //!
 //! A partition is blank only when no signature is found and its first
-//! [`HEAD_BYTES`] are zero. That MiB is what Stela's own erases clear:
+//! [`HEAD_BYTES`] are zero. That MiB is what Mandarin's own erases clear:
 //! 0.4.1's `--erase-target` zeroed it and nothing else, and Install macOS's
 //! disk step in `stela.efi` zeroes it and the machine state after the
 //! guest's bytes. Both leave the old data between, the guest's last bytes
@@ -19,7 +19,7 @@
 use anyhow::{Context, Result};
 use std::ops::Range;
 
-/// The bytes from the start that must be zero for blank: the MiB Stela's
+/// The bytes from the start that must be zero for blank: the MiB Mandarin's
 /// erases clear, past btrfs's and ReiserFS's superblocks at 64 KiB, ZFS's
 /// two front labels (512 KiB) and a primary GPT's entries.
 const HEAD_BYTES: u64 = 1 << 20;
@@ -478,7 +478,7 @@ mod tests {
         );
     }
 
-    /// A partition that held NTFS, as Stela 0.4.1's `--erase-target` left
+    /// A partition that held NTFS, as Mandarin 0.4.1's `--erase-target` left
     /// it: its first MiB zeroed, files past it to the guest's last bytes,
     /// and the backup boot sector in the partition's last sector.
     #[test]
@@ -532,7 +532,7 @@ mod tests {
     /// Zeros at the start do not make a partition blank where its end holds
     /// a format's own data: NTFS's backup boot sector, HFS+'s alternate
     /// header, a Linux RAID member's superblock or ZFS's back labels. Bytes
-    /// there that no signature names are what Stela's erases leave.
+    /// there that no signature names are what Mandarin's erases leave.
     #[test]
     fn a_format_at_the_end_behind_a_zeroed_start_is_not_blank() {
         let mut boot = [0u8; 512];

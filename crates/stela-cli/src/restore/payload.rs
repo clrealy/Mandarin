@@ -69,13 +69,13 @@ pub const RECOVERY_COMMENT: &[u8] = b"Stela recovery members";
 /// recovery archive, enough to prepare restore bundles.
 pub const INPUTS_COMMENT: &[u8] = b"Stela boot inputs";
 
-/// Whether `archive` is one of the partial archives Stela writes.
+/// Whether `archive` is one of the partial archives Mandarin writes.
 fn partial<R: Read + Seek>(archive: &ZipArchive<R>) -> bool {
     matches!(archive.comment(), RECOVERY_COMMENT | INPUTS_COMMENT)
 }
 
 /// Whether the IPSW at `image` holds the macOS system image an erase
-/// restore installs: every IPSW but a partial one Stela wrote.
+/// restore installs: every IPSW but a partial one Mandarin wrote.
 pub fn holds_system_image(image: &Path) -> Result<bool> {
     let archive = ZipArchive::new(File::open(image)?)
         .with_context(|| format!("{} is not an IPSW", image.display()))?;
@@ -140,7 +140,7 @@ fn select_scope<R: Read + Seek>(
                 variant: identity.variant.clone(),
                 purpose: components::purpose(identity).with_context(|| {
                     format!(
-                        "macOS {} identity {} ({}) has no RestoreBehavior Stela knows",
+                        "macOS {} identity {} ({}) has no RestoreBehavior Mandarin knows",
                         restore.product_build, identity.index, identity.variant
                     )
                 })?,

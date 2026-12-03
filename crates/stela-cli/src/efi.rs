@@ -182,11 +182,11 @@ pub(crate) fn loader_is_stela(esp: &Path) -> Result<Option<bool>> {
     }
 }
 
-/// Refuse a partition whose boot loader is not Stela's, changing nothing.
+/// Refuse a partition whose boot loader is not Mandarin's, changing nothing.
 pub(crate) fn check_loader(esp: &Path) -> Result<()> {
     ensure!(
         loader_is_stela(esp)? != Some(false),
-        "{} already boots another loader ({}). Stela boots the stick itself, as its only boot \
+        "{} already boots another loader ({}). Mandarin boots the stick itself, as its only boot \
          loader, and does not replace another one: use a stick whose EFI partition has no \
          {LOADER}, or erase the stick first.",
         esp.display(),
@@ -206,7 +206,7 @@ pub fn install(command: &Install) -> Result<serde_json::Value> {
         None => bail!("pass --source: {} has no {SOURCE}", esp.display()),
     };
     // Check the partition before writing the payload, which goes before the
-    // loader, so the stick never boots Stela with a half-written payload.
+    // loader, so the stick never boots Mandarin with a half-written payload.
     check_loader(esp)?;
     let payload = match &command.ipsw {
         Some(ipsw) => Some(crate::restore::payload::write(
@@ -232,7 +232,7 @@ pub fn install(command: &Install) -> Result<serde_json::Value> {
 
 /// Copy the ARM source when given and the options, then the loader, over
 /// whatever loader is there: callers check it first, and make or grow the
-/// log file before it ([`keep_boot_log`]). `stela create` uses this without
+/// log file before it ([`keep_boot_log`]). `mandarin create` uses this without
 /// a source: install mode runs none.
 pub(crate) fn add_mount(
     esp: &Path,
@@ -311,7 +311,7 @@ fn reason(error: &anyhow::Error) -> String {
 /// What [`keep_boot_log`] did with the stick's log file.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum LogFile {
-    /// It is as long as `stela` makes it: left as it is.
+    /// It is as long as `mandarin` makes it: left as it is.
     Kept,
     /// Made anew, this long: there was none, or none a boot writes.
     Made(u64),
@@ -321,7 +321,7 @@ pub(crate) enum LogFile {
     NoRoom(u64),
     /// Left this long: the EFI partition's free room could not be read.
     RoomUnknown(u64),
-    /// Left as it is: it does not read as a log, and `stela log` shows its
+    /// Left as it is: it does not read as a log, and `mandarin log` shows its
     /// lines as they lie.
     Unreadable(u64),
     /// The stick refused the new file; the one before (`bytes` long, 0 for
@@ -331,7 +331,7 @@ pub(crate) enum LogFile {
 
 impl LogFile {
     /// What a report says of it after `boot log`, in a few plain words;
-    /// nothing when it is as `stela` makes it.
+    /// nothing when it is as `mandarin` makes it.
     pub(crate) fn said(&self) -> Option<String> {
         use crate::setup::host::bytes_text as size;
         let short = |bytes: u64| match bytes < boot_log::FILE_BYTES {
@@ -359,7 +359,7 @@ impl LogFile {
                 size(*bytes)
             ),
             Self::Unreadable(bytes) => format!(
-                "left as it is ({}): it does not read as a log; stela log still shows its lines",
+                "left as it is ({}): it does not read as a log; mandarin log still shows its lines",
                 size(*bytes)
             ),
             Self::Failed { bytes: 0, error } => {
@@ -376,7 +376,7 @@ impl LogFile {
 /// Make the USB's log file, or make a shorter one longer with its lines
 /// ([`boot_log::relayout`]), as long as [`boot_log_bytes`] allows for a
 /// `loader`-byte loader on the EFI partition `host` says is at `esp`. A
-/// file whose header does not decode keeps its bytes for `stela log` to
+/// file whose header does not decode keeps its bytes for `mandarin log` to
 /// read raw; a blank one, or one shorter than any log, is made anew. A
 /// file the stick refuses leaves the one before as it was: the log is not
 /// worth an update or a setup, and a stick that refuses every write fails
@@ -443,7 +443,7 @@ fn keep_boot_log_in(esp: &Path, loader: u64, free: Option<u64>) -> LogFile {
 /// Paths relative to the ESP that `install` writes, for reports.
 pub(crate) const INSTALLED: [&str; 4] = [LOADER, OPTIONS, SOURCE, BOOT_LOG];
 
-/// Remove the loader, when it is Stela's, and the files `install` wrote,
+/// Remove the loader, when it is Mandarin's, and the files `install` wrote,
 /// and return a report.
 pub fn uninstall(esp: &Path, owned: bool) -> Result<serde_json::Value> {
     let stela = match owned {
@@ -678,7 +678,7 @@ mod tests {
         );
         assert_eq!(
             said(LogFile::Unreadable(boot_log::LOG_BYTES)).unwrap(),
-            "left as it is (4.2 MB): it does not read as a log; stela log still shows its lines"
+            "left as it is (4.2 MB): it does not read as a log; mandarin log still shows its lines"
         );
     }
 

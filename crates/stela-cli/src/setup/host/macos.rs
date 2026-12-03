@@ -19,7 +19,7 @@ pub(crate) const ADMIN: &str = "sudo";
 pub(crate) const DISK_PREFIX: &str = "";
 pub(crate) const DISK_EXAMPLE: &str = "disk5";
 
-/// The computer `stela` runs on.
+/// The computer `mandarin` runs on.
 pub(crate) struct System;
 
 impl Host for System {

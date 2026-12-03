@@ -1,4 +1,4 @@
-//! Inspect APFS images with Stela's own reader (`stela_formats::apfs`), the
+//! Inspect APFS images with Mandarin's own reader (`stela_formats::apfs`), the
 //! one `stela.efi` uses: list containers and volumes, directories, and copy
 //! files out with their SHA-256.
 use anyhow::{Context, Result, bail, ensure};

@@ -1,6 +1,6 @@
-//! Each Stela machine's ECID: the 64-bit exclusive chip identifier a Mac's
+//! Each Mandarin machine's ECID: the 64-bit exclusive chip identifier a Mac's
 //! fuses hold, which iBoot publishes as `/chosen/unique-chip-id` and every
-//! personalization names. Stela draws one at random for each machine, once,
+//! personalization names. Mandarin draws one at random for each machine, once,
 //! as OpenCore's `ApECID` setups do, never zero; the machine's LocalPolicy
 //! and SEP state are bound to it, so setup keeps it in the setup record and
 //! in machine-state backups, reuses it for every bundle it prepares again,

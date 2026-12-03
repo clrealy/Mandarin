@@ -1,14 +1,14 @@
-//! Updates of an existing setup: a Stela update replaces `stela.efi`, a
+//! Updates of an existing setup: a Mandarin update replaces `stela.efi`, a
 //! macOS update replaces the install medium and restore bundles. Each one
 //! writes the new files first and removes the old ones last, so one that was
 //! interrupted is finished by running it again. The record names the new
 //! version or build only once it is active, and `repair` removes what a stop
 //! left of the other one (`Record::has_leftovers`). There is no rollback.
 //!
-//! - Stela: the USB's boot loader is replaced atomically by the new one. A
-//!   new `stela.efi` must carry this `stela`'s mount interface. When it reads
+//! - Mandarin: the USB's boot loader is replaced atomically by the new one. A
+//!   new `stela.efi` must carry this `mandarin`'s mount interface. When it reads
 //!   another boot-bundle schema than the setup's bundles have, or this
-//!   `stela` prepares another bundle revision
+//!   `mandarin` prepares another bundle revision
 //!   (`stela_loader::boot_bundle::REVISION`) than theirs, the update prepares
 //!   the active build's restore bundles for every machine again (while the
 //!   setup has the build's install medium) at the new schema and revision,
@@ -107,7 +107,7 @@ pub(super) fn ready(record: &Record, usb: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Image sources and write policy for a Stela update.
+/// Image sources and write policy for a Mandarin update.
 pub(super) struct UpdateOptions<'a> {
     /// The stick, as STICK named it.
     pub(super) usb: &'a Path,
@@ -115,7 +115,7 @@ pub(super) struct UpdateOptions<'a> {
     pub(super) ipsw: Option<&'a Path>,
     pub(super) download_dir: Option<&'a Path>,
     pub(super) dry_run: bool,
-    /// `--yes`: put an older Stela on a stick without asking.
+    /// `--yes`: put an older Mandarin on a stick without asking.
     pub(super) yes: bool,
     /// It reports the device skips the stick's log names, which `update`
     /// ends once the whole command is done; a repair reports its own.
@@ -123,7 +123,7 @@ pub(super) struct UpdateOptions<'a> {
 }
 
 /// Replace `stela.efi` with `image_path`, preparing bundles of its schema
-/// and this `stela`'s revision from `ipsw` when the setup's are of another.
+/// and this `mandarin`'s revision from `ipsw` when the setup's are of another.
 pub(super) fn update_stela(
     environment: &Environment<'_>,
     mut record: Record,
@@ -145,7 +145,7 @@ pub(super) fn update_stela(
     ready(&record, usb)?;
     // A dry run asks nothing; it only says what would change.
     if !dry_run {
-        super::release::allow_older(environment, &record, yes, "put the older Stela on it")?;
+        super::release::allow_older(environment, &record, yes, "put the older Mandarin on it")?;
     }
     let from_generation = record.generation();
     // Restore bundles of the new generation for every machine of the active
@@ -189,7 +189,7 @@ pub(super) fn update_stela(
     let from = fs::read(esp.join(LOADER_PATH)).map_or("none".into(), |image| version_id(&image));
     let current = super::release::CURRENT;
     let mut text = String::new();
-    writeln!(text, "Stela update:")?;
+    writeln!(text, "Mandarin update:")?;
     if skips {
         text.push_str(&super::doctor::device_skips(&esp, dry_run)?);
     }
@@ -212,7 +212,7 @@ pub(super) fn update_stela(
         {
             writeln!(
                 text,
-                "  Stela          {current} is on the stick; this finishes its update"
+                "  Mandarin          {current} is on the stick; this finishes its update"
             )?;
             if dry_run {
                 text.push_str("Dry run: nothing was changed.\n");
@@ -232,7 +232,10 @@ pub(super) fn update_stela(
             text.push_str("Done.\n");
             return Ok(text);
         }
-        writeln!(text, "  Stela          {current} is already on the stick")?;
+        writeln!(
+            text,
+            "  Mandarin          {current} is already on the stick"
+        )?;
         if bundle_incomplete {
             writeln!(text, "  firmware       add the missing files")?;
             if !dry_run {
@@ -267,11 +270,14 @@ pub(super) fn update_stela(
     }
     let previous = record.release.as_deref().unwrap_or("0.3 or older");
     if from == to {
-        writeln!(text, "  Stela          {current} stays")?;
+        writeln!(text, "  Mandarin          {current} stays")?;
     } else if previous == current {
-        writeln!(text, "  Stela          {current}, replaced with this build")?;
+        writeln!(
+            text,
+            "  Mandarin          {current}, replaced with this build"
+        )?;
     } else {
-        writeln!(text, "  Stela          {previous} -> {current}")?;
+        writeln!(text, "  Mandarin          {previous} -> {current}")?;
     }
     if let Some(source) = &source {
         writeln!(
@@ -376,7 +382,7 @@ pub(super) fn update_stela(
 /// The steps after the new loader is in place: `stela.cfg` and the startup
 /// choices for the record, the record naming version `to`, and the bundles,
 /// media and packs it replaced removed. The record names the old version
-/// until it is written here, so `update stela` run again after a stop
+/// until it is written here, so `update mandarin` run again after a stop
 /// anywhere before finishes these steps.
 fn activate(record: &mut Record, to: String) -> Result<()> {
     publish(record)?;
@@ -442,7 +448,7 @@ fn room_for_new_copy(
     let question = format!(
         "This stick has room for one copy of macOS only. Switching to macOS {name} first removes \
          macOS {older}'s copy ({size}). Until the new copy is complete, this stick cannot install \
-         macOS; a macOS already installed keeps starting, and `stela repair` continues the \
+         macOS; a macOS already installed keeps starting, and `mandarin repair` continues the \
          switch. Remove macOS {older}'s copy and continue?"
     );
     super::consent(
@@ -472,7 +478,7 @@ pub(super) struct OsOptions<'a> {
     /// terminal it is not asked about. A repair that finishes a stopped
     /// switch names none.
     pub(super) named: bool,
-    /// The bytes of a download plain `stela`'s choice named and the person
+    /// The bytes of a download plain `mandarin`'s choice named and the person
     /// chose, which is not asked about again.
     pub(super) accepted: Option<u64>,
 }
@@ -507,7 +513,7 @@ pub(super) fn update_os(
                 .map_err(|error| anyhow::anyhow!("macOS {build}: {error}"))?;
             ensure!(
                 entry.build == build,
-                "macOS {build} is not a build Stela was tested with; pass its image with --ipsw \
+                "macOS {build} is not a build Mandarin was tested with; pass its image with --ipsw \
                  to use it"
             );
             build.to_owned()

@@ -1,4 +1,4 @@
-//! The Stela version a stick was made or last updated with, which its record
+//! The Mandarin version a stick was made or last updated with, which its record
 //! keeps (`Record::release`) so messages can say older or newer. Records
 //! written before 0.4 name none: such a stick is older than any stela that
 //! reads this. `update::version_id` stays the stela.efi integrity hash.
@@ -6,7 +6,7 @@ use super::{Environment, Record};
 use anyhow::Result;
 use std::cmp::Ordering;
 
-/// This stela's version.
+/// This mandarin's version.
 pub(super) const CURRENT: &str = env!("CARGO_PKG_VERSION");
 
 /// `a` against `b`, by their numeric dot-separated parts; a pre-release
@@ -30,7 +30,7 @@ pub(super) fn compare(a: &str, b: &str) -> Ordering {
     pad(a).cmp(&pad(b))
 }
 
-/// The version of a stick made by a newer stela than this one.
+/// The version of a stick made by a newer mandarin than this one.
 pub(super) fn newer(record: &Record) -> Option<String> {
     record
         .release
@@ -38,7 +38,7 @@ pub(super) fn newer(record: &Record) -> Option<String> {
         .filter(|version| compare(version, CURRENT) == Ordering::Greater)
 }
 
-/// Whether a stick was made by an older stela than this one.
+/// Whether a stick was made by an older mandarin than this one.
 pub(super) fn older(record: &Record) -> bool {
     record
         .release
@@ -46,8 +46,8 @@ pub(super) fn older(record: &Record) -> bool {
         .is_none_or(|version| compare(version, CURRENT) == Ordering::Less)
 }
 
-/// Before this older stela changes `record`'s stick (`doing`, such as "put
-/// the older Stela on it"): ask on a terminal, accept with `--yes`, and
+/// Before this older mandarin changes `record`'s stick (`doing`, such as "put
+/// the older Mandarin on it"): ask on a terminal, accept with `--yes`, and
 /// refuse otherwise, changing nothing.
 pub(super) fn allow_older(
     environment: &Environment<'_>,
@@ -62,11 +62,11 @@ pub(super) fn allow_older(
         environment,
         yes,
         &format!(
-            "This stick has Stela {theirs}, newer than this stela ({CURRENT}). {}?",
+            "This stick has Mandarin {theirs}, newer than this mandarin ({CURRENT}). {}?",
             capitalized(doing)
         ),
         &format!(
-            "this stick has Stela {theirs}, newer than this stela ({CURRENT}): use stela \
+            "this stick has Mandarin {theirs}, newer than this mandarin ({CURRENT}): use mandarin \
              {theirs} or newer"
         ),
     )
@@ -80,15 +80,15 @@ fn capitalized(text: &str) -> String {
         .unwrap_or_default()
 }
 
-/// `stela status`'s line for `record`'s Stela version.
+/// `mandarin status`'s line for `record`'s Mandarin version.
 pub(super) fn describe(record: &Record) -> String {
     match &record.release {
         Some(version) => match compare(version, CURRENT) {
             Ordering::Equal => version.clone(),
-            Ordering::Less => format!("{version}; this stela is {CURRENT}"),
-            Ordering::Greater => format!("{version}, newer than this stela ({CURRENT})"),
+            Ordering::Less => format!("{version}; this mandarin is {CURRENT}"),
+            Ordering::Greater => format!("{version}, newer than this mandarin ({CURRENT})"),
         },
-        None => format!("0.3 or older; this stela is {CURRENT}"),
+        None => format!("0.3 or older; this mandarin is {CURRENT}"),
     }
 }
 

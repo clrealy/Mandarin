@@ -1,4 +1,4 @@
-//! What every HTTP request `stela` makes shares: a request that fails in
+//! What every HTTP request `mandarin` makes shares: a request that fails in
 //! transit, or that a server refuses for now, is asked again with growing
 //! waits, and a failure says its cause in words a user can act on (no
 //! network, a name that does not resolve, a network that intercepts HTTPS).

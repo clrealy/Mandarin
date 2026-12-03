@@ -1,4 +1,4 @@
-//! `stela uninstall`: remove everything the setup record names.
+//! `mandarin uninstall`: remove everything the setup record names.
 use super::{
     CHOICES_PATH, Environment, RECORD, bundle, locate_esp,
     record::{Record, read_any_record},
@@ -67,11 +67,11 @@ pub(super) fn uninstall(
     } else {
         writeln!(
             text,
-            "No setup record on {}; removing only Stela's boot loader and files.",
+            "No setup record on {}; removing only Mandarin's boot loader and files.",
             esp.display()
         )?;
     }
-    writeln!(text, "Stela uninstall from {}:", esp.display())?;
+    writeln!(text, "Mandarin uninstall from {}:", esp.display())?;
     for directory in &removals {
         writeln!(text, "  remove   {}", directory.display())?;
     }

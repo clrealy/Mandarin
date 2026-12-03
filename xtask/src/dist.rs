@@ -1,11 +1,11 @@
-//! `cargo xtask dist`: the release `stela` with its matching `stela.efi`
+//! `cargo xtask dist`: the release `mandarin` with its matching `stela.efi`
 //! embedded. The boot image builds first, from the pinned sources `gpu
 //! fetch` checks out; `stela-cli`'s build script then embeds the file
 //! `STELA_EFI` names. The embedded image carries no debug sections: setup
 //! writes it beside the old one on the USB's 200 MiB EFI partition.
 //!
 //! Both halves are the ones that ship: the image carries every vendor's
-//! GPU stack (`boot::Gpu::SHIPPED`) and `stela` the matching firmware
+//! GPU stack (`boot::Gpu::SHIPPED`) and `mandarin` the matching firmware
 //! ports (`boot::SHIPPED_CLI_FEATURES`), so the sticks it makes hold the
 //! files those drivers ask for.
 use crate::tools::{cargo, exec, root};
@@ -29,7 +29,7 @@ pub fn run() -> Result<()> {
     crate::clang::toolset()?.apply(&mut command);
     exec(&mut command)?;
     let release = root().join("target/release");
-    println!("{}", release.join("stela").display());
+    println!("{}", release.join("mandarin").display());
     println!("{}", efi.display());
     Ok(())
 }

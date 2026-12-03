@@ -419,7 +419,7 @@ fn environment(host: &FakeHost) -> Environment<'_> {
 /// The synthetic images' model beside the supported ones.
 const SYNTHETIC_MODELS: &[(&str, &str)] = &[
     (PINNED_MODEL, "Mac mini M2"),
-    (restore::payload::SYNTHETIC_MODEL, "Stela test model"),
+    (restore::payload::SYNTHETIC_MODEL, "Mandarin test model"),
 ];
 
 /// The synthetic images' builds, as supported ones.
@@ -471,7 +471,9 @@ fn other_mac_models_are_refused_naming_the_supported_one() {
         let error = request.dispatch(&environment).unwrap_err().to_string();
         assert_eq!(
             error,
-            format!("Mac model {model} is not supported yet; Stela supports Mac14,3 (Mac mini M2)")
+            format!(
+                "Mac model {model} is not supported yet; Mandarin supports Mac14,3 (Mac mini M2)"
+            )
         );
     }
     assert_eq!(PINNED_MODEL, "Mac14,3");
@@ -495,7 +497,7 @@ fn preparers(revision: u32) -> [Box<Prepare>; 2] {
     [of(0xa5, 2048), of(0x3c, 1024)]
 }
 
-/// The environment of a stela whose loader prepares `revision`.
+/// The environment of a mandarin whose loader prepares `revision`.
 fn environment_at<'a>(
     host: &'a FakeHost,
     preparers: &'a [Box<Prepare>; 2],
@@ -578,7 +580,10 @@ fn setup_installs_from_the_usb_and_uninstall_restores_it() {
     );
 
     let report = setup(&environment(host), command(&f, &f.esp)).unwrap();
-    assert!(report.contains("Check it with `stela status`"), "{report}");
+    assert!(
+        report.contains("Check it with `mandarin status`"),
+        "{report}"
+    );
     assert!(!report.contains("uninstall"), "{report}");
     assert!(report.contains("pick the PC disk"), "{report}");
     let record = record(&f);
@@ -619,7 +624,10 @@ fn setup_installs_from_the_usb_and_uninstall_restores_it() {
     // A second setup is refused until the first is undone.
     let again = setup(&environment(host), command(&f, &f.esp));
     let again = again.unwrap_err().to_string();
-    assert!(again.contains("start over with `stela create`"), "{again}");
+    assert!(
+        again.contains("start over with `mandarin create`"),
+        "{again}"
+    );
     assert!(!again.contains("uninstall"), "{again}");
     // The only install is not removed alone.
     let error = rerun(&f, |c| {
@@ -659,7 +667,10 @@ fn setup_rejects_efi_interface_mismatch() {
     let error = setup(&environment(&f.host), command(&f, &f.esp))
         .unwrap_err()
         .to_string();
-    assert!(error.contains("no Stela mount interface marker"), "{error}");
+    assert!(
+        error.contains("no Mandarin mount interface marker"),
+        "{error}"
+    );
     let other = mount_interface::Interface {
         options_revision: mount_interface::OPTIONS_REVISION + 1,
         ..mount_interface::CURRENT
@@ -792,7 +803,7 @@ fn older_setups_are_still_read_and_undone() {
     uninstall(&environment(&f.host), &f.esp, false).unwrap();
     assert_eq!(snapshot(&f.esp), before);
 
-    // Schema 7, with a recoveryOS bundle on the stick: this stela no longer
+    // Schema 7, with a recoveryOS bundle on the stick: this mandarin no longer
     // reads it, and uninstalls it.
     let f = fixture(64 * GIB, false);
     let before = snapshot(&f.esp);
@@ -840,7 +851,10 @@ fn older_setups_are_still_read_and_undone() {
         .unwrap_err()
         .to_string();
     assert!(error.contains("too old for this one to read"), "{error}");
-    assert!(error.contains("Start over with `stela create`"), "{error}");
+    assert!(
+        error.contains("Start over with `mandarin create`"),
+        "{error}"
+    );
     let error = rerun(&f, |c| c.action = Action::Status)
         .unwrap_err()
         .to_string();
@@ -1135,7 +1149,7 @@ fn a_partition_with_a_file_system_past_its_first_8_kib_is_never_taken_for_blank(
 
 #[test]
 fn a_target_erased_by_0_4_1_is_taken_for_blank() {
-    // Stela 0.4.1's --erase-target zeroed only the first MiB: a guest disk
+    // Mandarin 0.4.1's --erase-target zeroed only the first MiB: a guest disk
     // so erased keeps its backup GPT at the end and data past that MiB.
     let mut f = fixture(64 * GIB, false);
     add_installed_disk(&mut f, &[], &[]);
@@ -1442,7 +1456,10 @@ fn install_and_repair_unmount_target_filesystems() {
         .to_string();
     assert!(error.contains("holds another file system"), "{error}");
     let report = rerun(&f, |c| c.action = Action::Repair).unwrap();
-    assert!(report.contains("`stela repair --erase-target`"), "{report}");
+    assert!(
+        report.contains("`mandarin repair --erase-target`"),
+        "{report}"
+    );
     assert!(!erased(&f));
     rerun(&f, |c| {
         c.action = Action::Repair;
@@ -1790,7 +1807,7 @@ fn installed_disk_preserves_boot_choices_and_partitions() {
         error.contains("is not connected to this computer"),
         "{error}"
     );
-    assert!(error.contains("run stela on the PC itself"), "{error}");
+    assert!(error.contains("run mandarin on the PC itself"), "{error}");
     assert_eq!(partition_bytes(&f, NOR), nor);
     f.host.partitions.get_mut(NOR).unwrap().0.guid = NOR_GUID.to_ascii_lowercase();
 
@@ -2306,7 +2323,7 @@ fn stela_update_replaces_the_loader_and_keeps_the_newest_pack() {
     fs::write(packs.join(translations::pack_name(&[0xab; 32])), b"STLT").unwrap();
     // The report names no translation pack: they are the cache's own.
     let report = update(false).unwrap();
-    assert!(report.contains("Stela          "), "{report}");
+    assert!(report.contains("Mandarin          "), "{report}");
     assert!(
         !report.contains(&written[0].display().to_string()),
         "{report}"
@@ -2443,12 +2460,12 @@ fn revision_update_rebuilds_bundles() {
     };
     let status = run(&|c| c.action = Action::Status).unwrap_err().to_string();
     assert!(
-        status.contains("boot files were prepared by an older stela"),
+        status.contains("boot files were prepared by an older mandarin"),
         "{status}"
     );
     assert!(!status.contains("revision"), "{status}");
     assert!(!status.contains("--fetch"), "{status}");
-    assert!(status.contains("`stela update`"), "{status}");
+    assert!(status.contains("`mandarin update`"), "{status}");
     // A repair prepares them again first, as the update does; a dry run
     // says so and changes nothing.
     let before = (snapshot(&f.esp), snapshot(&stela_volume(&f)));
@@ -2539,7 +2556,7 @@ fn revision_update_rebuilds_bundles() {
 }
 
 /// A setup at revision 0 whose install streams the image from Apple's
-/// servers, so the stick holds no copy of it, and the environment of a stela
+/// servers, so the stick holds no copy of it, and the environment of a mandarin
 /// that prepares revision 1.
 fn network_setup(f: &mut Fixture, older: &[Box<Prepare>; 2]) {
     add_stela(f);
@@ -2720,7 +2737,7 @@ fn repair_puts_a_damaged_bundle_back_from_the_usbs_own_image() {
     let problems = rerun(&f, |c| c.action = Action::Status)
         .unwrap_err()
         .to_string();
-    assert!(problems.contains("`stela repair`"), "{problems}");
+    assert!(problems.contains("`mandarin repair`"), "{problems}");
     assert!(!problems.contains("--fetch"), "{problems}");
     // No image, no network: the stick holds the image.
     let plan = rerun(&f, |c| {
@@ -2778,8 +2795,8 @@ fn status_advises_update_stela_while_bundles_are_of_another_revision() {
     let mut status = update_request(&f, &f._dir.path().join("cache"));
     status.action = Action::Status;
     let problems = status.dispatch(&environment).unwrap_err().to_string();
-    assert!(problems.contains("`stela update`"), "{problems}");
-    assert!(!problems.contains("`stela repair`"), "{problems}");
+    assert!(problems.contains("`mandarin update`"), "{problems}");
+    assert!(!problems.contains("`mandarin repair`"), "{problems}");
     // Repair prepares the bundles again first, as the update does, and
     // names what else it needs before downloading anything (downloads
     // panic here).
@@ -2942,7 +2959,7 @@ fn a_piece_an_install_found_damaged_is_named_by_status_and_put_right_by_repair()
         problems.contains("1 part of macOS on the stick failed its check during an install"),
         "{problems}"
     );
-    assert!(problems.contains("`stela repair`"), "{problems}");
+    assert!(problems.contains("`mandarin repair`"), "{problems}");
     // Repair finds it by itself, and writes it again from the image.
     let done = repair(false, false);
     assert!(done.contains("1 part damaged: written again"), "{done}");
@@ -3112,7 +3129,7 @@ fn an_interrupted_copy_replacement_is_named_and_finished_by_the_same_update() {
     let status = rerun(&f, |c| c.action = Action::Status)
         .unwrap_err()
         .to_string();
-    // Named as plain stela names it.
+    // Named as plain mandarin names it.
     assert!(
         status.contains(
             "the switch to macOS STELA2 stopped before its copy was complete, so this stick \
@@ -3143,7 +3160,7 @@ fn an_interrupted_copy_replacement_is_named_and_finished_by_the_same_update() {
 #[test]
 fn a_stopped_switch_finishes_after_a_bundle_revision_change_and_keeps_its_new_copy() {
     let (f, newer, old_bytes) = one_copy_setup();
-    // Stopped after the old copy went, by a stela of the previous bundle
+    // Stopped after the old copy went, by a mandarin of the previous bundle
     // revision.
     let mut stopped = record(&f);
     let old = stopped.active_medium().unwrap().clone();
@@ -3589,7 +3606,7 @@ fn interrupted_first_setup_resumes_keeping_intact_files() {
     let again = setup(&environment(&f.host), installed_command(&f))
         .unwrap_err()
         .to_string();
-    assert!(again.contains("already holds Stela"), "{again}");
+    assert!(again.contains("already holds Mandarin"), "{again}");
     uninstall(&environment(&f.host), &f.esp, false).unwrap();
     assert_eq!(snapshot(&f.esp), before);
     assert!(!stela_volume(&f).join("stela").exists());
@@ -3616,7 +3633,10 @@ fn interrupted_first_setup_of_another_build_or_target_is_refused() {
     );
     assert!(error.contains("this one STELA2"), "{error}");
     assert!(error.contains("target"), "{error}");
-    assert!(error.contains("start over with `stela create`"), "{error}");
+    assert!(
+        error.contains("start over with `mandarin create`"),
+        "{error}"
+    );
     let mut renamed = installed_command(&f);
     renamed.install = Some("Other".into());
     let error = setup(&environment(&f.host), renamed)
@@ -3733,7 +3753,7 @@ fn medium_pieces(f: &Fixture) -> Vec<PathBuf> {
     pieces
 }
 
-/// Run the interrupted setup again as `stela repair` does: no
+/// Run the interrupted setup again as `mandarin repair` does: no
 /// installer choice, which comes from the record.
 fn resume_setup(f: &Fixture) -> String {
     let mut again = installed_command(f);
@@ -3745,7 +3765,7 @@ fn resume_setup(f: &Fixture) -> String {
 fn an_interrupted_full_setup_resumes_as_a_full_install_and_keeps_its_pieces() {
     let mut f = fixture(64 * GIB, false);
     add_installed_disk(&mut f, &[], &[]);
-    // An older stela's setup that copied the whole image and stopped part
+    // An older mandarin's setup that copied the whole image and stopped part
     // way; its record names the image choice by its first name.
     setup(&environment(&f.host), installed_command(&f)).unwrap();
     let (first, last) = interrupt_setup(&f);
@@ -3802,7 +3822,7 @@ fn an_older_stelas_interrupted_setup_is_resumed_with_new_bundles_and_its_pieces(
     let report = setup(&new, again).unwrap();
     assert!(report.contains("Done."), "{report}");
     assert!(
-        report.contains("an older stela wrote the boot files"),
+        report.contains("an older mandarin wrote the boot files"),
         "{report}"
     );
     let resumed = record(&f);
@@ -3932,11 +3952,11 @@ fn interrupted_disk_add_is_finished_by_repair_initialize_nor() {
     let problems = status().unwrap_err().to_string();
     assert!(problems.contains("never booted"), "{problems}");
     assert!(
-        problems.contains("`stela repair --initialize-nor`"),
+        problems.contains("`mandarin repair --initialize-nor`"),
         "{problems}"
     );
     assert!(!problems.contains("state restore"), "{problems}");
-    assert!(problems.contains("`stela repair`"), "{problems}");
+    assert!(problems.contains("`mandarin repair`"), "{problems}");
     // Without the flag, repair names it and leaves the partition alone.
     let repair = |initialize: bool, dry_run: bool| {
         rerun(&f, |c| {
@@ -3948,7 +3968,7 @@ fn interrupted_disk_add_is_finished_by_repair_initialize_nor() {
     };
     let report = repair(false, false).unwrap();
     assert!(
-        report.contains("`stela repair --initialize-nor`"),
+        report.contains("`mandarin repair --initialize-nor`"),
         "{report}"
     );
     assert_eq!(state()[..], foreign[..]);
@@ -3999,7 +4019,7 @@ fn records_with_the_retired_signing_opt_in_are_still_read() {
     let problems = rerun(&f, |c| c.action = Action::Status)
         .unwrap_err()
         .to_string();
-    assert!(problems.contains("`stela repair`"), "{problems}");
+    assert!(problems.contains("`mandarin repair`"), "{problems}");
     rerun(&f, |c| {
         c.action = Action::Repair;
         c.ipsw = Some(f.ipsw.clone());
@@ -4099,7 +4119,7 @@ fn set_bundle_repair(f: &Fixture, value: &[u8]) {
     variables
         .set(Partition::System, BUNDLE_REPAIR, value)
         .unwrap();
-    // As this Stela's loader takes a request.
+    // As this Mandarin's loader takes a request.
     variables
         .set(
             Partition::System,
@@ -4164,7 +4184,7 @@ fn repair_lets_an_automatic_metal_plugin_repair_that_did_not_help_run_again() {
         let report = rerun(&f, |c| c.action = Action::Repair).unwrap();
         assert!(!report.contains("Metal plugin"), "{report}");
     }
-    // An attempt an older Stela made names no version: the next boot
+    // An attempt an older Mandarin made names no version: the next boot
     // repairs by itself, and repair need not ask.
     set_bundle_repair(&f, stela_loader::boot_selection::BUNDLE_REPAIR_ATTEMPTED);
     let mut variables = nvram(&f);
@@ -4188,7 +4208,7 @@ fn repair_lets_a_chosen_disks_metal_plugin_repair_run_again_on_the_pc() {
     setup(&environment(&f.host), command(&f, &f.esp)).unwrap();
     assert!(record(&f).installs[0].disk.is_chosen());
     // The PC's partition Install macOS chose, with the machine state in its
-    // tail, as `stela log` finds it there.
+    // tail, as `mandarin log` finds it there.
     const GUID: &str = "5e1a0000-0000-4000-8000-0000000000c1";
     const BYTES: u64 = 64 << 20;
     let image = f._dir.path().join("disk0s2.img");
@@ -4358,7 +4378,7 @@ fn repair_restores_recorded_state() {
     let error = status().unwrap_err().to_string();
     assert!(error.contains("needs new boot files"), "{error}");
     assert!(!error.contains("ECID"), "{error}");
-    assert!(error.contains("`stela repair`"), "{error}");
+    assert!(error.contains("`mandarin repair`"), "{error}");
     assert!(!error.contains("--fetch"), "{error}");
     rerun(&f, |c| {
         c.action = Action::Repair;
@@ -4635,7 +4655,7 @@ fn boot_log_prints_the_install_s_log_and_names_a_missing_one() {
     let state = partition_bytes(&f, NOR);
     let text = rerun(&f, |c| c.action = Action::BootLog).unwrap();
     assert!(
-        text.contains("(disk1s3): Stela boot log: 1 boots\n"),
+        text.contains("(disk1s3): Mandarin boot log: 1 boots\n"),
         "{text}"
     );
     assert!(
@@ -4913,7 +4933,7 @@ fn machine_state_tail_stays_outside_guest_region() {
     let text = rerun(&f, |c| c.action = Action::BootLog).unwrap();
     assert!(
         text.contains(&format!(
-            "(disk1s2 from byte {:#x}): Stela boot log: 1 boots",
+            "(disk1s2 from byte {:#x}): Mandarin boot log: 1 boots",
             tail()
         )),
         "{text}"
@@ -5406,17 +5426,17 @@ fn host_firmware_publication_preserves_guest_bundles() {
     assert_eq!(fs::read(published).unwrap(), active);
 }
 
-/// Every `stela` command `text` names in backticks is spelled as this
-/// stela takes it, and names the stick only when several hold Stela.
+/// Every `mandarin` command `text` names in backticks is spelled as this
+/// stela takes it, and names the stick only when several hold Mandarin.
 fn assert_hints_name_the_usb(text: &str) {
     let several = SEVERAL.get();
     let mut hints = 0;
-    for hint in text.split("`stela ").skip(1) {
+    for hint in text.split("`mandarin ").skip(1) {
         let hint = hint.split('`').next().unwrap();
         hints += 1;
         assert!(
             !hint.starts_with("setup") && !hint.contains("--usb"),
-            "`stela {hint}` in:\n{text}"
+            "`mandarin {hint}` in:\n{text}"
         );
         let first = hint.split(' ').next().unwrap();
         assert!(
@@ -5424,12 +5444,12 @@ fn assert_hints_name_the_usb(text: &str) {
                 "create", "update", "repair", "status", "settings", "log", "nvram", "state"
             ]
             .contains(&first),
-            "`stela {hint}` in:\n{text}"
+            "`mandarin {hint}` in:\n{text}"
         );
         assert_eq!(
             hint.contains("ESP"),
             several && hint != "create",
-            "`stela {hint}` in:\n{text}"
+            "`mandarin {hint}` in:\n{text}"
         );
     }
     assert!(hints > 0, "no command in:\n{text}");
@@ -5500,7 +5520,7 @@ fn every_maintenance_hint_names_the_usb() {
     let problems = rerun(&f, |c| c.action = Action::Status)
         .unwrap_err()
         .to_string();
-    assert!(problems.contains("`stela repair`"), "{problems}");
+    assert!(problems.contains("`mandarin repair`"), "{problems}");
     assert_hints_name_the_usb(&problems);
     let report = rerun(&f, |c| {
         c.action = Action::Repair;
@@ -5509,14 +5529,14 @@ fn every_maintenance_hint_names_the_usb() {
     .unwrap();
     assert!(report.contains("--initialize-nor"), "{report}");
     assert_hints_name_the_usb(&report);
-    // With several sticks that hold Stela, each command names its stick.
+    // With several sticks that hold Mandarin, each command names its stick.
     SEVERAL.set(true);
     let problems = rerun(&f, |c| c.action = Action::Status)
         .unwrap_err()
         .to_string();
     SEVERAL.set(false);
     assert!(
-        problems.contains(&format!("`stela repair {}`", f.esp.display())),
+        problems.contains(&format!("`mandarin repair {}`", f.esp.display())),
         "{problems}"
     );
     SEVERAL.set(true);
@@ -5528,7 +5548,10 @@ fn every_maintenance_hint_names_the_usb() {
         .to_string();
     NAMED.set(None);
     SEVERAL.set(false);
-    assert!(problems.contains("`stela repair /dev/sdb`"), "{problems}");
+    assert!(
+        problems.contains("`mandarin repair /dev/sdb`"),
+        "{problems}"
+    );
     assert!(
         !problems.contains(&format!("repair {}", f.esp.display())),
         "{problems}"
@@ -5750,7 +5773,7 @@ fn status_and_repair_name_the_firmware_the_last_boot_asked_for() {
         )
         .unwrap();
     };
-    // A file Stela has no source for is named and fails nothing.
+    // A file Mandarin has no source for is named and fails nothing.
     log(serde_json::json!([{"name":"brcm/synthetic.bin","target":{
         "driver":"synthetic-bluetooth","hardware":"pci:14e4:5fa0","revision":"c0","board":null},
         "minimum_bytes":1}]));
@@ -5761,7 +5784,7 @@ fn status_and_repair_name_the_firmware_the_last_boot_asked_for() {
     );
     let report = rerun(&f, |c| c.action = Action::Repair).unwrap();
     assert!(
-        report.contains("asked for brcm/synthetic.bin (synthetic-bluetooth pci:14e4:5fa0 c0), which Stela has no pinned source for"),
+        report.contains("asked for brcm/synthetic.bin (synthetic-bluetooth pci:14e4:5fa0 c0), which Mandarin has no pinned source for"),
         "{report}"
     );
     assert!(!f.esp.join(DIRECTORY).exists());
@@ -5780,7 +5803,7 @@ fn status_and_repair_name_the_firmware_the_last_boot_asked_for() {
         error.contains("asked for firmware rtl_nic/rtl8168d-1.fw (realtek 10ec:8168 xid-281)"),
         "{error}"
     );
-    assert!(error.contains("`stela repair`"), "{error}");
+    assert!(error.contains("`mandarin repair`"), "{error}");
     let before = snapshot(&f.esp);
     let report = rerun(&f, |c| {
         c.action = Action::Repair;
@@ -6132,7 +6155,7 @@ fn boot_log_scan_reads_the_usb_raw_before_the_system_disk() {
     fs::write(host.image("disk0s1").unwrap(), vec![0u8; 4096]).unwrap();
     let error = format!("{:#}", crate::boot_log::scan(&host).unwrap_err());
     assert!(
-        error.starts_with("no Stela boot log on this computer's disks."),
+        error.starts_with("no Mandarin boot log on this computer's disks."),
         "{error}"
     );
     assert!(
@@ -6145,7 +6168,7 @@ fn boot_log_scan_reads_the_usb_raw_before_the_system_disk() {
     );
     assert!(
         error.ends_with(&format!(
-            "Plug in the stick Stela booted from and run this again {} {}.",
+            "Plug in the stick Mandarin booted from and run this again {} {}.",
             if cfg!(windows) { "from" } else { "with" },
             host::ADMIN
         )),
@@ -6171,7 +6194,7 @@ fn setup_boot_log_reads_the_usb_raw_when_its_folder_cannot_be_read() {
     );
     assert!(
         text.contains(
-            "partition disk5s1, EFI/stela/boot.log, read directly): Stela boot log: 1 boots"
+            "partition disk5s1, EFI/stela/boot.log, read directly): Mandarin boot log: 1 boots"
         ),
         "{text}"
     );
@@ -6196,7 +6219,7 @@ fn setup_boot_log_reads_the_usb_raw_when_its_folder_cannot_be_read() {
         "{:#}",
         rerun(&f, |c| c.action = Action::BootLog).unwrap_err()
     );
-    assert!(error.contains("holds no Stela setup"), "{error}");
+    assert!(error.contains("holds no Mandarin setup"), "{error}");
     assert!(error.contains("nor does Disk disk5"), "{error}");
 }
 
@@ -6229,7 +6252,7 @@ fn without_usb_the_one_disk_holding_a_setup_is_used_and_two_are_never_guessed() 
     .unwrap_err()
     .to_string();
     assert!(error.contains("no mounted volume"), "{error}");
-    assert!(error.contains("`stela create`"), "{error}");
+    assert!(error.contains("`mandarin create`"), "{error}");
     // One: its EFI partition, which holds the record, over its data volume.
     let one = host(vec![
         disk("disk0", &[("Linux", Some(&system))]),
@@ -6251,7 +6274,7 @@ fn without_usb_the_one_disk_holding_a_setup_is_used_and_two_are_never_guessed() 
         disk("disk6", &[("Microsoft Basic Data", Some(&other))]),
     ]);
     let error = choose_setup(&two, "settings").unwrap_err().to_string();
-    assert!(error.starts_with("2 sticks hold Stela"), "{error}");
+    assert!(error.starts_with("2 sticks hold Mandarin"), "{error}");
     // Each is named by its whole disk, never by a volume path, which may
     // hold the user's name.
     assert!(error.contains("disk5 (Disk disk5)"), "{error}");
@@ -6259,7 +6282,7 @@ fn without_usb_the_one_disk_holding_a_setup_is_used_and_two_are_never_guessed() 
     assert!(!error.contains(&esp.display().to_string()), "{error}");
     assert!(
         error.contains(&format!(
-            "such as `stela settings {}disk5`",
+            "such as `mandarin settings {}disk5`",
             host::DISK_PREFIX
         )),
         "{error}"
@@ -6303,14 +6326,14 @@ fn a_stick_named_by_its_whole_disk_is_read_through_its_stela_volume() {
         f.esp
     );
     assert_eq!(stick_volume(&f.host, &f.data).unwrap(), f.data);
-    // A disk without Stela says how to make an installer on it.
+    // A disk without Mandarin says how to make an installer on it.
     let error = stick_volume(&f.host, Path::new("disk0"))
         .unwrap_err()
         .to_string();
-    assert!(error.contains("`stela create disk0`"), "{error}");
+    assert!(error.contains("`mandarin create disk0`"), "{error}");
 }
 
-/// A setup whose record says Stela `release` (none before 0.4) made it.
+/// A setup whose record says Mandarin `release` (none before 0.4) made it.
 fn made_by(release: Option<&str>) -> Fixture {
     let mut f = fixture(64 * GIB, false);
     add_stela(&mut f);
@@ -6322,7 +6345,7 @@ fn made_by(release: Option<&str>) -> Fixture {
     f
 }
 
-/// A ready Online installer made by this Stela.
+/// A ready Online installer made by this Mandarin.
 fn made_online() -> Fixture {
     let mut f = fixture(64 * GIB, false);
     add_stela(&mut f);
@@ -6338,14 +6361,14 @@ fn a_stick_records_its_stela_version_and_an_update_brings_an_older_one_to_this_o
     let f = made_by(None);
     let status = rerun(&f, |c| c.action = Action::Status).unwrap();
     assert!(
-        status.contains("Stela          0.3 or older; this stela is"),
+        status.contains("Mandarin       0.3 or older; this mandarin is"),
         "{status}"
     );
     rerun(&f, |c| c.action = Action::UpdateStela).unwrap();
     assert_eq!(record(&f).release.as_deref(), Some(release::CURRENT));
     let status = rerun(&f, |c| c.action = Action::Status).unwrap();
     assert!(
-        status.contains(&format!("Stela          {}\n", release::CURRENT)),
+        status.contains(&format!("Mandarin       {}\n", release::CURRENT)),
         "{status}"
     );
 }
@@ -6355,7 +6378,7 @@ fn an_older_stela_asks_before_it_changes_a_newer_stick_and_a_no_changes_nothing(
     let f = made_by(Some("99.0.0"));
     let status = rerun(&f, |c| c.action = Action::Status).unwrap();
     assert!(
-        status.contains("Stela          99.0.0, newer than this stela"),
+        status.contains("Mandarin       99.0.0, newer than this mandarin"),
         "{status}"
     );
     let before = (snapshot(&f.esp), snapshot(&stela_volume(&f)));
@@ -6381,7 +6404,7 @@ fn an_older_stela_asks_before_it_changes_a_newer_stick_and_a_no_changes_nothing(
             .unwrap_err()
             .to_string();
         assert!(
-            error.contains("newer than this stela") && error.contains("Add --yes"),
+            error.contains("newer than this mandarin") && error.contains("Add --yes"),
             "{error}"
         );
         unchanged();
@@ -6398,11 +6421,11 @@ fn an_older_stela_asks_before_it_changes_a_newer_stick_and_a_no_changes_nothing(
         assert_eq!(error, "nothing was changed");
         assert!(
             no.transcript()
-                .contains("Stela 99.0.0, newer than this stela")
+                .contains("Mandarin 99.0.0, newer than this mandarin")
         );
         unchanged();
     }
-    // Finishing a macOS switch the newer Stela began asks too.
+    // Finishing a macOS switch the newer Mandarin began asks too.
     let mut switching = record(&f);
     switching.replacing = Some("STELA2".into());
     record::write_record(&f.esp, &switching).unwrap();
@@ -6411,14 +6434,14 @@ fn an_older_stela_asks_before_it_changes_a_newer_stick_and_a_no_changes_nothing(
         .unwrap_err()
         .to_string();
     assert!(
-        error.contains("newer than this stela") && error.contains("Add --yes"),
+        error.contains("newer than this mandarin") && error.contains("Add --yes"),
         "{error}"
     );
     assert_eq!((snapshot(&f.esp), snapshot(&stela_volume(&f))), before);
     let mut done = record(&f);
     done.replacing = None;
     record::write_record(&f.esp, &done).unwrap();
-    // --yes puts this Stela on it.
+    // --yes puts this Mandarin on it.
     rerun(&f, |c| {
         c.action = Action::UpdateStela;
         c.yes = true;
@@ -6621,7 +6644,7 @@ fn finishing_a_create_asks_before_downloading_more_than_a_gigabyte() {
     let error = finish(&ui::NoTerminal, true).unwrap_err().to_string();
     // --yes goes on past the question to the download.
     assert!(!error.contains("this downloads"), "{error}");
-    // Plain stela names the size in its Finish it choice.
+    // Plain mandarin names the size in its Finish it choice.
     let person = ui::tests::Scripted::new(&["Quit"]);
     let environment = Environment {
         image_size: &size,
@@ -6734,7 +6757,7 @@ fn a_macos_switch_offered_without_its_size_asks_once_the_size_is_known() {
     assert!(shown.ends_with("■ Nothing was changed."), "{shown}");
 }
 
-/// Plain `stela` on `f`'s computer, answered by `answers`; what it showed
+/// Plain `mandarin` on `f`'s computer, answered by `answers`; what it showed
 /// and how it ended. `networks` are the Wi-Fi networks this computer sees.
 fn plain_stela(f: &Fixture, answers: &[&str], networks: &[&str]) -> (String, Result<()>, bool) {
     let person = ui::tests::Scripted::new(answers);
@@ -6877,7 +6900,10 @@ fn journey_b_a_stick_with_stela_is_not_treated_as_blank() {
     assert!(done, "{shown}");
     assert!(!shown.contains("? Installer"), "{shown}");
     assert!(
-        shown.contains(&format!("● Stela {} · Offline · macOS", release::CURRENT)),
+        shown.contains(&format!(
+            "● Mandarin {} · Offline · macOS",
+            release::CURRENT
+        )),
         "{shown}"
     );
     assert!(shown.contains("This stick is ready."), "{shown}");
@@ -6891,7 +6917,7 @@ fn journey_b_a_stick_with_stela_is_not_treated_as_blank() {
     assert!(shown.ends_with("■ Nothing was changed."), "{shown}");
     assert_eq!(shown.matches("Nothing was changed.").count(), 1, "{shown}");
     assert_eq!(stick_files(&f), before);
-    // Erasing it from the menu warns that it holds Stela; Quit keeps it.
+    // Erasing it from the menu warns that it holds Mandarin; Quit keeps it.
     let (shown, result, done) = plain_stela(
         &f,
         &["Erase it and make a new installer", "Offline", "Quit"],
@@ -6900,7 +6926,7 @@ fn journey_b_a_stick_with_stela_is_not_treated_as_blank() {
     result.unwrap();
     assert!(done, "{shown}");
     assert!(
-        shown.contains("▲ This stick holds Stela with macOS"),
+        shown.contains("▲ This stick holds Mandarin with macOS"),
         "{shown}"
     );
     assert_eq!(stick_files(&f), before);
@@ -6911,7 +6937,7 @@ fn erasing_a_stela_stick_names_the_command_that_keeps_it_for_its_state() {
     let keep = |shown: &str| {
         shown
             .lines()
-            .find(|line| line.starts_with("▲ This stick holds Stela"))
+            .find(|line| line.starts_with("▲ This stick holds Mandarin"))
             .unwrap_or_else(|| panic!("no warning:\n{shown}"))
             .split("To keep it, ")
             .nth(1)
@@ -6941,7 +6967,7 @@ fn erasing_a_stela_stick_names_the_command_that_keeps_it_for_its_state() {
     );
     result.unwrap();
     let update = format!(
-        "choose Quit and run `stela update {}disk5`.",
+        "choose Quit and run `mandarin update {}disk5`.",
         host::DISK_PREFIX
     );
     assert_eq!(keep(&shown), update);
@@ -6953,7 +6979,7 @@ fn erasing_a_stela_stick_names_the_command_that_keeps_it_for_its_state() {
     let (shown, result, _) = plain_stela(&f, &["Start over", "Offline", "Quit"], &[]);
     result.unwrap();
     let repair = format!(
-        "choose Quit and run `stela repair {}disk5`.",
+        "choose Quit and run `mandarin repair {}disk5`.",
         host::DISK_PREFIX
     );
     assert_eq!(keep(&shown), repair);
@@ -6963,16 +6989,16 @@ fn erasing_a_stela_stick_names_the_command_that_keeps_it_for_its_state() {
 fn journey_c_an_older_stick_offers_the_update_and_quit_changes_nothing() {
     let f = made_by(None);
     let before = stick_files(&f);
-    let question = format!("? Update this stick to Stela {}?", release::CURRENT);
+    let question = format!("? Update this stick to Mandarin {}?", release::CURRENT);
     let (shown, result, done) = plain_stela(&f, &["Quit"], &[]);
     result.unwrap();
     assert!(done, "{shown}");
     assert!(shown.contains(&question), "{shown}");
     assert!(shown.contains("● Stela 0.3 or older · Offline"), "{shown}");
-    assert!(shown.contains("● Updates Stela on the stick"), "{shown}");
+    assert!(shown.contains("● Updates Mandarin on the stick"), "{shown}");
     assert!(shown.ends_with("■ Nothing was changed."), "{shown}");
     assert_eq!(stick_files(&f), before);
-    // Update brings it to this Stela.
+    // Update brings it to this Mandarin.
     let (shown, result, _) = plain_stela(&f, &["Update", "Not now"], &[]);
     result.unwrap();
     assert_eq!(record(&f).release.as_deref(), Some(release::CURRENT));
@@ -6987,15 +7013,15 @@ fn journey_d_a_newer_stick_is_left_alone() {
     result.unwrap();
     assert!(done, "{shown}");
     assert!(
-        shown.contains("▲ This stick has Stela 99.0.0, newer than this stela"),
+        shown.contains("▲ This stick has Mandarin 99.0.0, newer than this mandarin"),
         "{shown}"
     );
     assert!(shown.ends_with("└ No problems found."), "{shown}");
-    // Without a terminal: the newer stela to download, and nothing that
+    // Without a terminal: the newer mandarin to download, and nothing that
     // says otherwise.
     let (text, due) = home::report(&home::sticks(&environment(&f.host)).unwrap());
     assert!(!due, "{text}");
-    assert!(text.contains("Download stela 99.0.0 or newer"), "{text}");
+    assert!(text.contains("Download mandarin 99.0.0 or newer"), "{text}");
     assert!(!text.contains("Nothing to do"), "{text}");
     // Nothing that changes the stick is offered.
     assert!(!shown.contains("Update"), "{shown}");
@@ -7111,12 +7137,12 @@ fn repair_puts_back_a_missing_or_replaced_stela_efi_and_the_menu_offer_succeeds(
     result.unwrap();
     assert!(done, "{shown}");
     assert!(
-        shown.ends_with("└ Done. Check it any time with `stela status`."),
+        shown.ends_with("└ Done. Check it any time with `mandarin status`."),
         "{shown}"
     );
     assert_eq!(fs::read(f.esp.join(LOADER_PATH)).unwrap(), installed);
     rerun(&f, |c| c.action = Action::Status).unwrap();
-    // Another file in its place: `stela repair` puts this stela's back.
+    // Another file in its place: `mandarin repair` puts this mandarin's back.
     fs::write(f.esp.join(LOADER_PATH), b"not stela.efi").unwrap();
     let status = rerun(&f, |c| c.action = Action::Status)
         .unwrap_err()
@@ -7158,7 +7184,7 @@ fn journey_h_without_a_terminal_plain_stela_reports_and_fails_when_something_is_
     let (text, due) = home::report(&home::sticks(&environment(&f.host)).unwrap());
     assert!(due);
     assert!(text.contains("Stela 0.3 or older · Offline"), "{text}");
-    assert!(text.contains("Next: stela update\n"), "{text}");
+    assert!(text.contains("Next: mandarin update\n"), "{text}");
     assert_eq!(stick_files(&f), before);
     // A healthy stick: nothing is due.
     let f = made_by(Some(release::CURRENT));
@@ -7177,7 +7203,7 @@ fn journey_h_without_a_terminal_plain_stela_reports_and_fails_when_something_is_
     // It is a command that runs without a terminal: the stick is typed back,
     // in words that confirm it.
     let command = format!(
-        "Next: stela create {}disk5 --confirm-disk ",
+        "Next: mandarin create {}disk5 --confirm-disk ",
         host::DISK_PREFIX
     );
     let line = text
@@ -7286,7 +7312,7 @@ fn every_state_asks_with_other_choices_that_list_the_same_rows_where_they_apply(
     // An older stick: Update and Repair are there as well.
     let f = made_by(None);
     let rows = other(&f);
-    let update = format!("Update to Stela {}", release::CURRENT);
+    let update = format!("Update to Mandarin {}", release::CURRENT);
     assert_eq!(rows[..2], [update.as_str(), "Repair"], "{rows:?}");
     ends_with(&rows, &common);
     // An Offline stick installs without a network: no network settings,
@@ -7330,7 +7356,7 @@ fn every_state_asks_with_other_choices_that_list_the_same_rows_where_they_apply(
     );
     assert_eq!(rows[0], "Repair", "{rows:?}");
     ends_with(&rows, &common);
-    // A newer Stela's stick: only what reads it.
+    // A newer Mandarin's stick: only what reads it.
     let f = made_by(Some("99.0.0"));
     let (shown, result, _) = plain_stela(&f, &["Quit"], &[]);
     result.unwrap();
@@ -7410,7 +7436,7 @@ fn journey_settings_change_the_wifi_and_cancel_changes_nothing() {
     assert!(done, "{shown}");
     // The change closes as every change does.
     assert!(
-        shown.ends_with("└ Done. Check it any time with `stela status`."),
+        shown.ends_with("└ Done. Check it any time with `mandarin status`."),
         "{shown}"
     );
     let saved = record(&f);
@@ -7431,7 +7457,7 @@ fn settings_without_a_terminal_and_without_a_setting_change_nothing() {
         error.starts_with("name a setting to change, such as --wifi SSID"),
         "{error}"
     );
-    assert!(error.contains("`stela settings` asks"), "{error}");
+    assert!(error.contains("`mandarin settings` asks"), "{error}");
     assert_eq!(stick_files(&f), before);
 }
 
@@ -7446,7 +7472,7 @@ fn journey_several_sticks_are_chosen_from_and_quit_changes_nothing() {
     result.unwrap();
     assert!(done, "{shown}");
     assert!(shown.contains("? Which stick?"), "{shown}");
-    // The Stela stick comes first.
+    // The Mandarin stick comes first.
     let stela = shown.find("Disk disk5").unwrap();
     let other = shown.find("Disk disk6").unwrap();
     assert!(stela < other, "{shown}");
@@ -7513,7 +7539,7 @@ fn no_download_over_a_gigabyte_starts_without_its_question() {
     assert!(shown.contains("its size is not known yet"), "{shown}");
     assert!(shown.ends_with("■ Nothing was changed."), "{shown}");
     assert_eq!((snapshot(&f.esp), snapshot(&stela_volume(&f))), before);
-    // `stela repair` without a terminal needs --yes for it.
+    // `mandarin repair` without a terminal needs --yes for it.
     let mut repair = update_request(&f, &f._dir.path().join("cache"));
     repair.action = Action::Repair;
     let error = repair
@@ -7560,7 +7586,7 @@ fn no_download_over_a_gigabyte_starts_without_its_question() {
     );
     assert!(!shown.contains("from Apple"), "{shown}");
     assert!(error.contains("asked for WholeImage"), "{error}");
-    // `stela repair` asks for it, and without a terminal needs --yes.
+    // `mandarin repair` asks for it, and without a terminal needs --yes.
     let mut repair = update_request(&f, &f._dir.path().join("cache"));
     repair.action = Action::Repair;
     let error = repair
@@ -7674,14 +7700,14 @@ fn a_data_partition_out_of_reach_is_named_and_never_offered_a_repair() {
     assert!(done, "{shown}");
     assert!(!shown.contains("needs repair"), "{shown}");
     assert!(
-        shown.contains("▲ This stick may hold Stela, but stela cannot read it"),
+        shown.contains("▲ This stick may hold Mandarin, but mandarin cannot read it"),
         "{shown}"
     );
     assert!(
         shown.contains("STELA volume") && shown.contains("is not mounted"),
         "{shown}"
     );
-    // `stela status` and `stela repair` say the same and write nothing,
+    // `mandarin status` and `mandarin repair` say the same and write nothing,
     // above all not into the old mount's empty place.
     for repair in [false, true] {
         let action = || match repair {
@@ -7690,7 +7716,7 @@ fn a_data_partition_out_of_reach_is_named_and_never_offered_a_repair() {
         };
         let error = format!("{:#}", rerun(&f, |c| c.action = action()).unwrap_err());
         assert!(
-            error.contains("is not mounted, and stela could not mount it"),
+            error.contains("is not mounted, and mandarin could not mount it"),
             "{error}"
         );
         assert!(error.contains(STELA_PARTITION), "{error}");
@@ -7756,7 +7782,7 @@ fn a_stick_whose_record_cannot_be_read_is_never_taken_for_one_without_stela() {
         (
             "newer schema",
             newer_schema,
-            "a newer stela may have made it",
+            "a newer mandarin may have made it",
         ),
         ("schema 8", schema_8, "too old for this one to read"),
     ] {
@@ -7767,7 +7793,7 @@ fn a_stick_whose_record_cannot_be_read_is_never_taken_for_one_without_stela() {
         result.unwrap();
         assert!(done, "{what}:\n{shown}");
         assert!(
-            shown.contains("▲ This stick may hold Stela, but stela cannot read it"),
+            shown.contains("▲ This stick may hold Mandarin, but mandarin cannot read it"),
             "{what}:\n{shown}"
         );
         assert!(shown.contains(reason), "{what}:\n{shown}");
@@ -7792,12 +7818,12 @@ fn a_stick_whose_record_cannot_be_read_is_never_taken_for_one_without_stela() {
         let (text, due) = home::report(&home::sticks(&environment(&f.host)).unwrap());
         assert!(!due, "{what}:\n{text}");
         assert!(
-            text.contains("may hold Stela: its record cannot be read"),
+            text.contains("may hold Mandarin: its record cannot be read"),
             "{what}:\n{text}"
         );
         assert!(text.contains(reason), "{what}:\n{text}");
         assert!(!text.contains("Next:"), "{what}:\n{text}");
-        // Erasing it from the menu warns that it may hold Stela.
+        // Erasing it from the menu warns that it may hold Mandarin.
         let (shown, result, _) = plain_stela(
             &f,
             &["Erase it and make a new installer", "Offline", "Quit"],
@@ -7810,7 +7836,7 @@ fn a_stick_whose_record_cannot_be_read_is_never_taken_for_one_without_stela() {
         );
         assert_eq!(stick_files(&f), before, "{what}");
     }
-    // A newer schema that names its Stela is a newer stick.
+    // A newer schema that names its Mandarin is a newer stick.
     let f = made_by(Some(release::CURRENT));
     fs::write(
         f.esp.join(RECORD),
@@ -7823,12 +7849,12 @@ fn a_stick_whose_record_cannot_be_read_is_never_taken_for_one_without_stela() {
     let (shown, result, _) = plain_stela(&f, &["Quit"], &[]);
     result.unwrap();
     assert!(
-        shown.contains("Stela 9.0.0, newer than this stela"),
+        shown.contains("Mandarin 9.0.0, newer than this mandarin"),
         "{shown}"
     );
     assert!(!shown.contains("Erase"), "{shown}");
     let (text, due) = home::report(&home::sticks(&environment(&f.host)).unwrap());
-    assert!(!due && text.contains("Download stela 9.0.0"), "{text}");
+    assert!(!due && text.contains("Download mandarin 9.0.0"), "{text}");
     // An EFI partition that cannot be mounted to look for a record.
     let mut f = fixture(64 * GIB, false);
     let usb = f
@@ -7841,7 +7867,7 @@ fn a_stick_whose_record_cannot_be_read_is_never_taken_for_one_without_stela() {
     let sticks = home::sticks(&environment(&f.host)).unwrap();
     let (text, _) = home::report(&sticks);
     assert!(text.contains("could not be mounted"), "{text}");
-    assert!(!text.contains("stela create"), "{text}");
+    assert!(!text.contains("mandarin create"), "{text}");
 }
 
 #[test]
@@ -7922,7 +7948,7 @@ thread_local! {
 /// The command a user types for `action`.
 pub(super) fn command_of(action: &Action) -> &'static str {
     match action {
-        Action::Home => "stela",
+        Action::Home => "mandarin",
         Action::Create => "create",
         Action::Status => "status",
         Action::Repair => "repair",
@@ -7939,7 +7965,7 @@ pub(super) fn command_of(action: &Action) -> &'static str {
     }
 }
 
-/// The command a choice of plain `stela`'s menu runs, by its label; `None`
+/// The command a choice of plain `mandarin`'s menu runs, by its label; `None`
 /// for Quit, which runs none.
 fn command_of_choice(label: &str) -> Option<&'static str> {
     Some(match label {
@@ -7947,7 +7973,7 @@ fn command_of_choice(label: &str) -> Option<&'static str> {
         "Finish it" | "Finish the create" | "Repair" => "repair",
         label if label.starts_with("Finish the switch to macOS") => "repair",
         "Update" => "update",
-        label if label.starts_with("Update to Stela") => "update",
+        label if label.starts_with("Update to Mandarin") => "update",
         label if label.starts_with("Use macOS") => "update --macos",
         "Change Wi-Fi or network settings" => "settings",
         "Check every file" | "Show status" => "status",
@@ -7957,7 +7983,7 @@ fn command_of_choice(label: &str) -> Option<&'static str> {
     })
 }
 
-/// Every stick state plain `stela` tells apart, each on its own computer.
+/// Every stick state plain `mandarin` tells apart, each on its own computer.
 fn every_stick_state() -> Vec<(&'static str, Fixture)> {
     let switching = || {
         let f = made_by(Some(release::CURRENT));
@@ -7985,8 +8011,8 @@ fn every_stick_state() -> Vec<(&'static str, Fixture)> {
     };
     vec![
         ("blank", fixture(64 * GIB, false)),
-        ("Stela current", made_by(Some(release::CURRENT))),
-        ("Stela current, Online", made_online()),
+        ("Mandarin current", made_by(Some(release::CURRENT))),
+        ("Mandarin current, Online", made_online()),
         ("older", made_by(None)),
         ("newer", made_by(Some("99.0.0"))),
         ("interrupted create", interrupted()),
@@ -8005,7 +8031,7 @@ fn everything(f: &Fixture) -> Vec<BTreeMap<PathBuf, Vec<u8>>> {
     all
 }
 
-/// Plain `stela --dry-run` on `f`'s computer, answered by `answers` and
+/// Plain `mandarin --dry-run` on `f`'s computer, answered by `answers` and
 /// then Enter at whatever else it asks: what it showed and the commands it
 /// ran.
 fn dry_plain_stela(f: &Fixture, answers: &[&str]) -> (String, Vec<&'static str>) {
@@ -8093,16 +8119,16 @@ fn stick_log(f: &Fixture) -> Vec<u8> {
     fs::read(f.esp.join(efi::BOOT_LOG)).unwrap()
 }
 
-/// Put an older Stela's loader and `log` on a set-up stick, as a stick an
+/// Put an older Mandarin's loader and `log` on a set-up stick, as a stick an
 /// older version made holds them.
 fn as_an_older_stela_left_it(f: &Fixture, log: &[u8]) {
     fs::write(f.esp.join(efi::LOADER), efi_image(b"stela-older")).unwrap();
     fs::write(f.esp.join(efi::BOOT_LOG), log).unwrap();
 }
 
-/// `stela update` (and `stela repair`, which the menu's choices run as
-/// well) on a stick an older Stela made: its 4 MiB log becomes 32 MiB, the
-/// report says so in one line, and `stela log` of the stick's image writes
+/// `mandarin update` (and `mandarin repair`, which the menu's choices run as
+/// well) on a stick an older Mandarin made: its 4 MiB log becomes 32 MiB, the
+/// report says so in one line, and `mandarin log` of the stick's image writes
 /// the same boots before and after, each one it kept. Older logs come in
 /// two kinds: every released stela.efi (0.5.0 and older) writes the first
 /// format, a ring alone, and this tree's on a stick the CLI could not grow
@@ -8172,7 +8198,7 @@ fn an_older_stick_s_log_is_made_longer_with_every_boot_it_held() {
         let said = "\n  boot log       made longer, 33.6 MB from 4.2 MB, with every boot it held\n";
         assert!(report.contains(said), "{kind}: {report}");
         assert_eq!(
-            report.starts_with("Stela repair:"),
+            report.starts_with("Mandarin repair:"),
             kind == "repair",
             "{kind}: {report}"
         );
@@ -8187,7 +8213,7 @@ fn an_older_stick_s_log_is_made_longer_with_every_boot_it_held() {
         assert_eq!(
             stick_log_text(&grown),
             text,
-            "{kind}: stela log reads the same"
+            "{kind}: mandarin log reads the same"
         );
         assert_eq!(
             fs::read(f.esp.join(efi::LOADER)).unwrap(),
@@ -8203,7 +8229,7 @@ fn an_older_stick_s_log_is_made_longer_with_every_boot_it_held() {
 
 /// An EFI partition too full for a longer log, a log whose header does not
 /// decode, and a stick that refuses writes: each keeps the log it had, which
-/// `stela log` reads as before, and the report says what happened.
+/// `mandarin log` reads as before, and the report says what happened.
 #[test]
 fn an_older_stick_s_log_that_cannot_be_made_longer_stays_readable() {
     use crate::boot_log::tests::{boot_lines, released_region, stick_log_text};
@@ -8251,7 +8277,7 @@ fn an_older_stick_s_log_that_cannot_be_made_longer_stays_readable() {
     let report = rerun(&f, |c| c.action = Action::UpdateStela).unwrap();
     assert!(
         report.contains(
-            "\n  boot log       left as it is (4.2 MB): it does not read as a log; stela log \
+            "\n  boot log       left as it is (4.2 MB): it does not read as a log; mandarin log \
              still shows its lines\n"
         ),
         "{report}"
@@ -8278,7 +8304,7 @@ fn an_older_stick_s_log_that_cannot_be_made_longer_stays_readable() {
     }
 }
 
-/// `stela create` makes the log 32 MiB where the EFI partition has the
+/// `mandarin create` makes the log 32 MiB where the EFI partition has the
 /// room, and the 4 MiB a boot needs where it does not.
 #[test]
 fn a_new_stick_s_log_is_as_long_as_its_efi_partition_allows() {

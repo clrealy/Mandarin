@@ -1,4 +1,4 @@
-//! Every question `stela` asks, behind one interface: the terminal's
+//! Every question `mandarin` asks, behind one interface: the terminal's
 //! Clack-style prompts ([`Terminal`]), none at all for scripts
 //! ([`NoTerminal`]), and in tests a script of answers that records what was
 //! shown (`Scripted`). Each prompt can be declined: Escape or Control+C
@@ -57,7 +57,7 @@ pub(super) fn cancelled(error: &anyhow::Error) -> bool {
         .is_some_and(|e| e.kind() == std::io::ErrorKind::Interrupted)
 }
 
-/// The terminal's prompts, in Stela's Clack theme.
+/// The terminal's prompts, in Mandarin's Clack theme.
 pub(super) struct Terminal;
 
 /// Whether standard input and error are a terminal: someone can answer.
@@ -69,7 +69,7 @@ impl Terminal {
     /// The terminal when standard input and error are one, else no one.
     pub(super) fn or_none() -> &'static dyn Ui {
         if attached() {
-            cliclack::set_theme(super::wizard::theme::Stela);
+            cliclack::set_theme(super::wizard::theme::Mandarin);
             &Terminal
         } else {
             &NoTerminal
@@ -155,16 +155,16 @@ impl Ui for NoTerminal {
         Ok(())
     }
     fn select(&self, prompt: &str, _: &[Item], _: usize) -> Result<usize> {
-        bail!("{prompt}: stela cannot ask without a terminal")
+        bail!("{prompt}: mandarin cannot ask without a terminal")
     }
     fn input(&self, prompt: &str, _: &str, _: &str, _: Validate) -> Result<String> {
-        bail!("{prompt}: stela cannot ask without a terminal")
+        bail!("{prompt}: mandarin cannot ask without a terminal")
     }
     fn password(&self, prompt: &str, _: Validate) -> Result<String> {
-        bail!("{prompt}: stela cannot ask without a terminal")
+        bail!("{prompt}: mandarin cannot ask without a terminal")
     }
     fn confirm(&self, question: &str) -> Result<bool> {
-        bail!("{question} stela cannot ask without a terminal")
+        bail!("{question} mandarin cannot ask without a terminal")
     }
     fn outro(&self, text: &str) -> Result<()> {
         eprintln!("{text}");

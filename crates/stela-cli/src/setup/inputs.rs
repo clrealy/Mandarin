@@ -1,4 +1,4 @@
-//! The restore image members a setup keeps on its USB, so a later Stela
+//! The restore image members a setup keeps on its USB, so a later Mandarin
 //! update prepares the boot bundles again without the image: exactly the
 //! members `boot prepare` reads for a restore bundle
 //! (`boot::restore_inputs_in`, the list prepare's reads are held to), about
@@ -40,7 +40,7 @@ fn wanted(record: &Record) -> bool {
     record.install_kind() == super::InstallImage::Network
 }
 
-/// `build`'s inputs on `volume` when they are complete for this stela: the
+/// `build`'s inputs on `volume` when they are complete for this mandarin: the
 /// build's archive, holding every member prepare reads for `model`.
 pub(super) fn kept(
     environment: &Environment<'_>,

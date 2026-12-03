@@ -1,4 +1,4 @@
-//! Stela's palette on the standard Clack prompt layout, all orange: a muted
+//! Mandarin's palette on the standard Clack prompt layout, all orange: a muted
 //! frame, a light orange for what is selected or finished, a vivid one for
 //! warnings, and dim grey for everything else. The colors are xterm-256
 //! entries 173, 215 and 208, so 256-color terminals match.
@@ -22,7 +22,7 @@ const CORNER_TOP_RIGHT: &str = "╮";
 const CORNER_BOTTOM_RIGHT: &str = "╯";
 
 #[derive(Default)]
-pub(crate) struct Stela;
+pub(crate) struct Mandarin;
 
 pub(crate) fn accent() -> Style {
     Style::new().true_color(215, 135, 95)
@@ -46,7 +46,7 @@ pub(crate) fn rail() -> crate::progress::Rail {
     }
 }
 
-impl Stela {
+impl Mandarin {
     pub(crate) fn bar(&self, state: &ThemeState) -> String {
         self.bar_color(state).apply_to(BAR).to_string()
     }
@@ -58,7 +58,7 @@ impl Stela {
     }
 }
 
-impl Theme for Stela {
+impl Theme for Mandarin {
     fn state_symbol(&self, state: &ThemeState) -> String {
         self.state_symbol_color(state)
             .apply_to(match state {
@@ -387,7 +387,7 @@ mod tests {
     fn prompts_use_unicode_glyphs_outside_windows_terminal() {
         console::set_colors_enabled_stderr(false);
         console::set_colors_enabled(false);
-        let theme = Stela;
+        let theme = Mandarin;
         assert_eq!(
             theme.format_header(&ThemeState::Active, "Pick"),
             "♦  Pick\n"

@@ -66,13 +66,13 @@ pub(super) fn prepare_restore_bundles(
 }
 
 /// Refuse `ipsw`, of macOS `build`, unless setup supports that build.
-/// A macOS 27 build Stela was not tested with is admitted with a note.
+/// A macOS 27 build Mandarin was not tested with is admitted with a note.
 pub(super) fn supported(environment: &Environment<'_>, ipsw: &Path, build: &str) -> Result<()> {
     let entry = builds::find_in(environment.builds, build)
         .map_err(|error| anyhow::anyhow!("{}: {error}", ipsw.display()))?;
     if entry.build != build {
         eprintln!(
-            "Note: macOS {build} is not tested with Stela yet; it is treated as {}",
+            "Note: macOS {build} is not tested with Mandarin yet; it is treated as {}",
             entry.build
         );
     }
@@ -138,7 +138,7 @@ pub(super) fn prepare_kind(
         let generation = bundle::generation(&output)?;
         ensure!(
             generation == environment.generation(),
-            "the prepared bundle is {generation}, not the {} this stela and its stela.efi use",
+            "the prepared bundle is {generation}, not the {} this mandarin and its stela.efi use",
             environment.generation()
         );
         let bytes = bundle::bytes(&output)?;
@@ -220,12 +220,12 @@ pub(super) fn check_space(host: &dyn Host, volume: &Path, prepared: &[Prepared])
 }
 
 /// Where setup keeps downloaded restore images without `--download-dir`:
-/// `images` in Stela's per-user cache ([`cache_dir`]).
+/// `images` in Mandarin's per-user cache ([`cache_dir`]).
 pub(crate) fn download_dir() -> PathBuf {
     cache_dir().join("images")
 }
 
-/// Stela's per-user cache: `stela` in the platform's cache directory, or in
+/// Mandarin's per-user cache: `mandarin` in the platform's cache directory, or in
 /// the current directory when the environment names none. Never the system
 /// temp directory, which is often too small for macOS.
 pub(crate) fn cache_dir() -> PathBuf {
@@ -437,7 +437,7 @@ fn prepare_ramdisk(options: RamdiskOptions<'_>, update: bool) -> Result<()> {
     boot::prepare(&line)?;
     let tree = fs::read(output.join("devicetree.adt"))?;
     stela_soc_data::board::board(&tree)
-        .map_err(|reason| anyhow::anyhow!("Stela cannot run {model} yet: {reason}"))?;
+        .map_err(|reason| anyhow::anyhow!("Mandarin cannot run {model} yet: {reason}"))?;
     Ok(())
 }
 

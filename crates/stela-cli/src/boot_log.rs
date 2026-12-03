@@ -1,4 +1,4 @@
-//! `stela log`: the boot logs `stela.efi` keeps. Every boot writes the
+//! `mandarin log`: the boot logs `stela.efi` keeps. Every boot writes the
 //! USB's own log, [`crate::efi::BOOT_LOG`] on the stick's EFI partition, from
 //! its first line; an install keeps another on its machine-state partition
 //! (`stela_runtime::pc::boot_log`), at the partition's start, or in the tail
@@ -11,7 +11,7 @@
 //! hold no log, the system disks too. FILE is a whole-disk image or device,
 //! a raw partition, or a copy of the `boot.log` file itself. The hidden
 //! `--partition`, `--offset` and `--in-target` name one machine-state place
-//! instead. `stela log STICK` reads the same places of a stick.
+//! instead. `mandarin log STICK` reads the same places of a stick.
 use crate::setup::host::{self, Disk, Host};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use std::{
@@ -49,7 +49,7 @@ pub(crate) struct Place {
     pub(crate) in_target: bool,
 }
 
-/// `stela log`: the logs of a whole-disk image or device, a raw partition
+/// `mandarin log`: the logs of a whole-disk image or device, a raw partition
 /// or a copied boot.log (`file`), or of every disk of this computer.
 pub(crate) struct BootLog {
     pub(crate) file: Option<PathBuf>,
@@ -190,7 +190,7 @@ pub(crate) fn write_logs(
     Ok(())
 }
 
-/// `bytes`, each line with the identifiers that lines older Stela versions
+/// `bytes`, each line with the identifiers that lines older Mandarin versions
 /// wrote in full in a tag's place ([`mask_stored_line`]), as a boot now
 /// writes them: a stick keeps lines from before. A line that is not UTF-8
 /// is written as it is unless its readable text holds one.
@@ -315,7 +315,7 @@ fn saved(count: usize, path: &Path, replaced: bool) -> String {
     }
 }
 
-/// Where `stela log` saves the logs on a terminal: `log.txt` in this
+/// Where `mandarin log` saves the logs on a terminal: `log.txt` in this
 /// folder, the one file every hint asks to attach.
 pub(crate) fn default_output() -> PathBuf {
     PathBuf::from("log.txt")
@@ -374,7 +374,7 @@ fn find(path: &Path) -> Result<Found> {
     }
     ensure!(
         !logs.is_empty(),
-        "{} holds no Stela boot log: no {} on a FAT32 volume, and nothing at the start or in \
+        "{} holds no Mandarin boot log: no {} on a FAT32 volume, and nothing at the start or in \
          the last 16 MiB of any partition{listed}",
         path.display(),
         crate::efi::BOOT_LOG
@@ -389,7 +389,7 @@ fn find(path: &Path) -> Result<Found> {
 pub(crate) struct Logs {
     pub(crate) usb: Vec<(String, Log)>,
     pub(crate) machine: Vec<(String, Log)>,
-    /// Why a Stela stick's own log was not read, or was read without its
+    /// Why a Mandarin stick's own log was not read, or was read without its
     /// header: always worth saying.
     pub(crate) stick_notes: Vec<String>,
     /// The partitions that could not be read at all: worth saying only when
@@ -459,9 +459,9 @@ fn partition_logs(read: &mut Reader<'_>, bytes: u64, place: &str) -> Logs {
                 log,
             ));
         }
-        // A volume that is no Stela stick has no log to miss.
+        // A volume that is no Mandarin stick has no log to miss.
         Err(error) if stick(read, bytes) => logs.stick_notes.push(format!(
-            "{place} is a Stela stick whose {} could not be read: {error:#}",
+            "{place} is a Mandarin stick whose {} could not be read: {error:#}",
             crate::efi::BOOT_LOG
         )),
         Err(_) => {}
@@ -488,7 +488,7 @@ enum StickLog {
     Raw(Log, boot_log::HeaderError),
 }
 
-/// Whether a `bytes`-long partition is a Stela stick's FAT32 volume: it
+/// Whether a `bytes`-long partition is a Mandarin stick's FAT32 volume: it
 /// holds the loader's options or the log file.
 fn stick(read: &mut Reader<'_>, bytes: u64) -> bool {
     Fat32::open(Span { read, bytes }).is_ok_and(|mut volume| {
@@ -630,9 +630,9 @@ pub(crate) fn disk_logs(host: &dyn Host, disk: &Disk) -> Result<Logs> {
 }
 
 /// What [`scan_noted`] says when the logs it found lack the stick's own.
-pub(crate) const NO_STICK_LOG: &str = "no log from a Stela stick was found. \
+pub(crate) const NO_STICK_LOG: &str = "no log from a Mandarin stick was found. \
     These logs come only from the disk macOS is on, which an install writes and later boots do \
-    not: they do not show a boot that failed after the install. Plug in the stick Stela booted \
+    not: they do not show a boot that failed after the install. Plug in the stick Mandarin booted \
     from and run this again.";
 
 /// Every boot log on `host`'s disks ([`scan_noted`]), without its notes.
@@ -704,7 +704,7 @@ pub(crate) fn scan_noted(host: &dyn Host) -> Result<Found> {
         format!("Could not read:\n{unread}")
     };
     bail!(
-        "no Stela boot log on this computer's disks.\n{looked}{unread}Plug in the stick Stela \
+        "no Mandarin boot log on this computer's disks.\n{looked}{unread}Plug in the stick Mandarin \
          booted from and run this again {rights}."
     )
 }
@@ -727,7 +727,7 @@ fn read(file: &mut File, state: u64) -> Result<Log> {
 /// cover where they are stamped, and, once it has overwritten older lines,
 /// the boots whose first lines it kept apart.
 pub(crate) fn summary(log: &Log) -> String {
-    let mut text = format!("Stela boot log: {} boots", log.boots);
+    let mut text = format!("Mandarin boot log: {} boots", log.boots);
     let seconds = covered_seconds(&log.stream);
     if seconds != 0 {
         let _ = write!(
@@ -792,7 +792,7 @@ fn left_out_notes(stream: &[u8]) -> usize {
 
 /// End every device skip the stick's boot log at `path` holds (`pc::device_starts`):
 /// the functions an earlier boot did not finish starting, which later boots
-/// skip until `by` (`stela repair` or `stela update`) clears them.
+/// skip until `by` (`mandarin repair` or `mandarin update`) clears them.
 /// The functions it named, for the report; none when the log names none or
 /// cannot be read, which leaves nothing to clear. A dry run changes nothing.
 pub(crate) fn clear_device_skips(path: &Path, by: &str, dry_run: bool) -> Result<Vec<String>> {
@@ -1047,7 +1047,7 @@ pub(crate) mod tests {
         bytes
     }
 
-    /// What `stela log IMAGE` saves for the image of a stick whose EFI
+    /// What `mandarin log IMAGE` saves for the image of a stick whose EFI
     /// partition holds `log` as its log file: the command's own path, from
     /// the disk's GPT through the FAT32 volume to the file's clusters.
     pub(crate) fn stick_log_text(log: &[u8]) -> String {
@@ -1114,7 +1114,7 @@ pub(crate) mod tests {
         }
     }
 
-    /// `stela repair` and `stela update` end every skip the stick's log
+    /// `mandarin repair` and `mandarin update` end every skip the stick's log
     /// holds, in place, and a dry run changes nothing.
     #[test]
     fn clearing_device_skips_ends_them_in_place() {
@@ -1133,21 +1133,21 @@ pub(crate) mod tests {
             device_starts::read(&log.stream)
         };
         assert_eq!(skips(&path).iter().count(), 1);
-        let named = clear_device_skips(&path, "stela repair", true).unwrap();
+        let named = clear_device_skips(&path, "mandarin repair", true).unwrap();
         assert_eq!(named, ["PCI 0000:07:00.0 10ec:8125"]);
         assert_eq!(skips(&path).iter().count(), 1);
-        let named = clear_device_skips(&path, "stela repair", false).unwrap();
+        let named = clear_device_skips(&path, "mandarin repair", false).unwrap();
         assert_eq!(named, ["PCI 0000:07:00.0 10ec:8125"]);
         assert!(skips(&path).is_empty());
         let log = boot_log::read(&std::fs::read(&path).unwrap()).unwrap();
         let text = String::from_utf8(log.stream).unwrap();
         assert!(
-            text.ends_with("HOST DEVICE SKIPS CLEARED by stela repair\n"),
+            text.ends_with("HOST DEVICE SKIPS CLEARED by mandarin repair\n"),
             "{text}"
         );
         // Nothing left to clear, and no log at all, write nothing.
         assert!(
-            clear_device_skips(&path, "stela update", false)
+            clear_device_skips(&path, "mandarin update", false)
                 .unwrap()
                 .is_empty()
         );
@@ -1169,7 +1169,7 @@ pub(crate) mod tests {
             .unwrap();
         assert_eq!(log.boots, 2);
         assert_eq!(String::from_utf8(log.stream.clone()).unwrap(), expected);
-        assert_eq!(summary(&log), "Stela boot log: 2 boots\n");
+        assert_eq!(summary(&log), "Mandarin boot log: 2 boots\n");
         let raw = command(&path, None, Some(2048 * 512)).load(&path).unwrap();
         assert_eq!(raw, log);
 
@@ -1248,7 +1248,7 @@ pub(crate) mod tests {
         assert!(error.contains("boots it without one"), "{error}");
         // Without a place, no log anywhere is named with the GPT's partitions.
         let error = format!("{:#}", find(&path).unwrap_err());
-        assert!(error.contains("holds no Stela boot log"), "{error}");
+        assert!(error.contains("holds no Mandarin boot log"), "{error}");
         assert!(error.contains(GUID), "{error}");
     }
 
@@ -1433,7 +1433,7 @@ pub(crate) mod tests {
         );
     }
 
-    /// A stick whose log file `stela` made 32 MiB long is read whole, and
+    /// A stick whose log file `mandarin` made 32 MiB long is read whole, and
     /// a copy of that file too.
     #[test]
     fn boot_log_reads_a_long_log_file_whole() {
@@ -1461,9 +1461,9 @@ pub(crate) mod tests {
         assert_eq!(found[0].1.stream, log.stream);
     }
 
-    /// A stick put back to a released Stela after `stela` made its log
+    /// A stick put back to a released Mandarin after `mandarin` made its log
     /// 32 MiB, and booted by it: that loader starts its own 4 MiB log at
-    /// the file's start. `stela log` lists the boots from before it, which
+    /// the file's start. `mandarin log` lists the boots from before it, which
     /// the header's copy still names, then its boots, numbered on.
     #[test]
     fn stela_log_lists_the_boots_from_before_an_older_loader_s_log() {
@@ -1479,7 +1479,7 @@ pub(crate) mod tests {
         file[ring..ring + reached].copy_from_slice(&older[ring..ring + reached]);
         let text = stick_log_text(&file);
         assert!(
-            text.starts_with("=== Stela boot log: 7 boots"),
+            text.starts_with("=== Mandarin boot log: 7 boots"),
             "{}",
             &text[..200]
         );
@@ -1536,7 +1536,7 @@ pub(crate) mod tests {
         assert_eq!(logs.stick_notes.len(), 1, "{:?}", logs.stick_notes);
         assert!(
             logs.stick_notes[0].starts_with(
-                "partition sdb1 is a Stela stick whose EFI/stela/boot.log could not be read: "
+                "partition sdb1 is a Mandarin stick whose EFI/stela/boot.log could not be read: "
             ) && logs.stick_notes[0].ends_with("the log region is blank"),
             "{:?}",
             logs.stick_notes
@@ -1579,9 +1579,9 @@ pub(crate) mod tests {
         ];
         write_logs(&logs, true, &[String::from("first\nnote")], Some(&output)).unwrap();
         let mut expected =
-            b"=== NOTE: first note ===\n=== USB ===\n=== Stela boot log: 1 boots ===\n".to_vec();
+            b"=== NOTE: first note ===\n=== USB ===\n=== Mandarin boot log: 1 boots ===\n".to_vec();
         expected.extend_from_slice(&logs[0].1.stream);
-        expected.extend_from_slice(b"=== disk ===\n=== Stela boot log: 1 boots ===\n");
+        expected.extend_from_slice(b"=== disk ===\n=== Mandarin boot log: 1 boots ===\n");
         expected.extend_from_slice(&logs[1].1.stream);
         assert_eq!(std::fs::read(&output).unwrap(), expected);
         let said = saved(2, &output, false);
@@ -1681,7 +1681,7 @@ pub(crate) mod tests {
         assert!((8000..9500).contains(&seconds), "{seconds}");
         let said = summary(&log);
         let expected = format!(
-            "Stela boot log: 2 boots; its lines cover {} of running; older lines were \
+            "Mandarin boot log: 2 boots; its lines cover {} of running; older lines were \
              overwritten, the first lines of boot 1 are kept\n",
             duration_text(seconds)
         );

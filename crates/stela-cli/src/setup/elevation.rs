@@ -25,7 +25,7 @@ pub(super) struct Situation {
     /// Root on Unix, an elevated administrator on Windows.
     pub(super) administrator: bool,
     pub(super) dry_run: bool,
-    /// The wizard, plain `stela`, `log` and a `status` that mounts the
+    /// The wizard, plain `mandarin`, `log` and a `status` that mounts the
     /// stick's EFI partition, whose output a new window may carry.
     pub(super) own_window: bool,
     /// Someone answers at a terminal: a new window reaches them, and a
@@ -111,10 +111,10 @@ pub(super) fn relaunch() -> Result<()> {
         .arg(std::env::current_exe()?)
         .args(std::env::args_os().skip(1))
         .exec();
-    Err(error).context("stela writes disks as root, and sudo could not start")
+    Err(error).context("mandarin writes disks as root, and sudo could not start")
 }
 
-/// The proxy settings that stela's downloads need behind a proxy, as
+/// The proxy settings that mandarin's downloads need behind a proxy, as
 /// `NAME=value` words for sudo, which otherwise clears them from the
 /// environment of the command it runs.
 #[cfg(not(windows))]
@@ -191,7 +191,7 @@ mod rights_tests {
 
     #[test]
     fn windows_never_relaunches_a_run_without_a_terminal() {
-        // Plain `stela --yes` in a script: refused, not relaunched into a
+        // Plain `mandarin --yes` in a script: refused, not relaunched into a
         // window whose output and exit status the script never gets.
         let home = |interactive| {
             rights(Situation {
@@ -253,7 +253,7 @@ pub(crate) fn hold_window(success: bool) {
     let prompt = if success {
         "Press any key to close this window."
     } else {
-        "Stela stopped with an error. Press any key to close this window."
+        "Mandarin stopped with an error. Press any key to close this window."
     };
     eprintln!("\n{}", console::style(prompt).for_stderr().dim());
     let _ = console::Term::stderr().read_key();

@@ -1,6 +1,6 @@
-# One self-contained `stela` per platform. `stela` embeds stela.efi, which
+# One self-contained `mandarin` per platform. `mandarin` embeds stela.efi, which
 # carries the StelaGPU kext; the kext carries the Metal bundle and Stela.app.
-# So the chain runs: Stela.app (macOS) -> stela.efi (Linux) -> stela for
+# So the chain runs: Stela.app (macOS) -> stela.efi (Linux) -> mandarin for
 # Linux, Windows and macOS -> release.
 #
 # Runs only for a pushed `v*` tag, and publishes that tag's release.
@@ -87,7 +87,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     env:
-      SOURCE: stela-v${{ needs.version.outputs.version }}-source
+      SOURCE: mandarin-v${{ needs.version.outputs.version }}-source
     steps:
       - uses: actions/checkout@v5
 
@@ -255,7 +255,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     env:
-      ARCHIVE: stela-v${{ needs.version.outputs.version }}-${{ matrix.platform }}
+      ARCHIVE: mandarin-v${{ needs.version.outputs.version }}-${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v5
 
@@ -307,7 +307,7 @@ jobs:
       # The firmware ports of the GPU drivers the stela.efi above carries,
       # so a stick holds the files they ask for (`SHIPPED_CLI_FEATURES` in
       # xtask/src/boot.rs, which a test keeps one with this line).
-      - name: Build stela
+      - name: Build mandarin
         run: |
           export STELA_EFI="$PWD/efi/stela.efi"
           for target in ${{ matrix.targets }}; do
@@ -316,20 +316,20 @@ jobs:
           done
           mkdir -p "$ARCHIVE"
           case "$RUNNER_OS" in
-            Windows) cp target/x86_64-pc-windows-msvc/release/stela.exe "$ARCHIVE/" ;;
+            Windows) cp target/x86_64-pc-windows-msvc/release/mandarin.exe "$ARCHIVE/" ;;
             macOS)
-              lipo -create -output "$ARCHIVE/stela" \
-                target/aarch64-apple-darwin/release/stela target/x86_64-apple-darwin/release/stela
-              codesign --force --sign - "$ARCHIVE/stela"
-              lipo -info "$ARCHIVE/stela"
+              lipo -create -output "$ARCHIVE/mandarin" \
+                target/aarch64-apple-darwin/release/mandarin target/x86_64-apple-darwin/release/mandarin
+              codesign --force --sign - "$ARCHIVE/mandarin"
+              lipo -info "$ARCHIVE/mandarin"
               ;;
-            *) cp target/x86_64-unknown-linux-gnu/release/stela "$ARCHIVE/" ;;
+            *) cp target/x86_64-unknown-linux-gnu/release/mandarin "$ARCHIVE/" ;;
           esac
 
-      - name: Check stela
+      - name: Check mandarin
         run: |
-          binary="$(ls "$ARCHIVE"/stela*)"
-          expected="stela ${{ needs.version.outputs.version }}"
+          binary="$(ls "$ARCHIVE"/mandarin*)"
+          expected="mandarin ${{ needs.version.outputs.version }}"
           actual="$("$binary" --version)"
           [[ "$actual" == "$expected" ]] || { echo "::error::$binary --version printed '$actual', not '$expected'"; exit 1; }
           python=python3
@@ -370,7 +370,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          pattern: stela-v*
+          pattern: mandarin-v*
           path: dist
           merge-multiple: true
 
@@ -403,6 +403,6 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" dist/* \
               --verify-tag \
-              --title "Stela $GITHUB_REF_NAME" \
+              --title "Mandarin $GITHUB_REF_NAME" \
               --notes-file notes.txt
           fi

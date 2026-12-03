@@ -211,7 +211,7 @@ pub fn find(image: &[u8]) -> Option<Interface> {
 pub fn mismatch(expected: Interface, found: Option<Interface>) -> Option<String> {
     let Some(found) = found else {
         return Some(
-            "it carries no Stela mount interface marker, so it predates this stela or is not \
+            "it carries no Mandarin mount interface marker, so it predates this mandarin or is not \
              stela.efi"
                 .into(),
         );

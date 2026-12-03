@@ -1,5 +1,5 @@
 //! The restore's tickets from Apple's signing service (TSS).
-//! Stela plays the boot ROM and the SEP ROM, so it draws their nonces here;
+//! Mandarin plays the boot ROM and the SEP ROM, so it draws their nonces here;
 //! the bundle boots under the ticket Apple personalizes for them, and the
 //! restore host answers restored's `RootTicket` with it, whose SHA-384
 //! `update_ticket` requires to be `/chosen/boot-manifest-hash`.
@@ -84,9 +84,9 @@ fn signing_answer(bytes: &[u8]) -> Result<(), String> {
         return Ok(());
     }
     Err(format!(
-        "the network did not let stela reach Apple ({} bytes came back{}). A network that wants \
+        "the network did not let mandarin reach Apple ({} bytes came back{}). A network that wants \
          a sign-in first does this: open a web page on this computer, sign in to the network, \
-         and run stela again",
+         and run mandarin again",
         bytes.len(),
         if bytes.windows(5).any(|w| w.eq_ignore_ascii_case(b"<html")) {
             ", a web page"

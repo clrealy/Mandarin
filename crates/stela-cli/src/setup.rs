@@ -1,4 +1,4 @@
-//! `stela`: prepare a USB stick to install macOS 27 onto
+//! `mandarin`: prepare a USB stick to install macOS 27 onto
 //! a disk of the PC and boot it, and keep it working over the installed
 //! system's life.
 //!
@@ -30,7 +30,7 @@
 //! the EFI partition. `--dry-run` stops after the checks; `uninstall`
 //! removes everything the record names.
 //!
-//! Each Stela machine has its own ECID (`setup::ecid`), drawn once, kept in
+//! Each Mandarin machine has its own ECID (`setup::ecid`), drawn once, kept in
 //! the record and given to every bundle prepared for it. Without `--target`,
 //! Install macOS asks for a disk of the PC in `stela.efi`, or a raw
 //! partition of the stick is the Mac's internal SSD. With `--target`, setup
@@ -46,13 +46,13 @@
 //! fresh machine state with `--initialize-nor` and NVRAM with
 //! `nvram next-boot`.
 //!
-//! An existing setup is updated in place (`setup::update`): `update stela`
+//! An existing setup is updated in place (`setup::update`): `update mandarin`
 //! installs a new `stela.efi` and prepares the boot bundles again when it
-//! reads another schema or this `stela` prepares another bundle revision
+//! reads another schema or this `mandarin` prepares another bundle revision
 //! than theirs, and `update os` a new macOS build's install medium and
 //! restore bundles. Every path takes `--dry-run`. A `stela.efi`
 //! whose mount interface (`stela_loader::mount_interface`) differs from this
-//! `stela`'s is refused.
+//! `mandarin`'s is refused.
 mod addresses;
 mod assets;
 mod bundle;
@@ -125,7 +125,7 @@ fn join_slashed(base: &Path, relative: &str) -> PathBuf {
 /// The Mac models setup presents, with their names: the M2 Mac mini, the
 /// board the engine is tested on. Other Macs are refused by name.
 pub(crate) const SUPPORTED_MODELS: &[(&str, &str)] = &[("Mac14,3", "Mac mini M2")];
-/// The Mac model Stela presents by default.
+/// The Mac model Mandarin presents by default.
 pub(crate) const PINNED_MODEL: &str = SUPPORTED_MODELS[0].0;
 
 /// Refuse a Mac model `models` does not hold, naming the ones it does.
@@ -138,14 +138,14 @@ fn check_model(models: &[(&str, &str)], model: &str) -> Result<()> {
         .map(|(model, name)| format!("{model} ({name})"))
         .collect();
     bail!(
-        "Mac model {model} is not supported yet; Stela supports {}",
+        "Mac model {model} is not supported yet; Mandarin supports {}",
         supported.join(", ")
     )
 }
 const RECORD: &str = "EFI/stela/setup.json";
 /// A margin so no volume is filled to its last byte.
 pub(super) const MARGIN: u64 = 64 * 1024 * 1024;
-/// The boot loader `stela create` installs: `stela.efi` itself.
+/// The boot loader `mandarin create` installs: `stela.efi` itself.
 pub(super) const LOADER_PATH: &str = efi::LOADER;
 /// The startup choices beside `stela.cfg`.
 const CHOICES_PATH: &str = "EFI/stela/choices.cfg";
@@ -157,7 +157,7 @@ const INSTALL_CHOICE: &str = "Install macOS";
 /// The startup choice that updates a setup's one install in place.
 const UPDATE_CHOICE: &str = "Update macOS";
 thread_local! {
-    /// Whether several plugged-in sticks hold Stela, so that a command a
+    /// Whether several plugged-in sticks hold Mandarin, so that a command a
     /// message names must name its stick.
     static SEVERAL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// The stick as the user named it on the command line, which hints
@@ -221,8 +221,8 @@ impl Drop for Mounted<'_> {
     }
 }
 
-/// `stela {words}` in backticks, as a user types it, with the stick at
-/// `usb` only when several sticks hold Stela: the shortest command that
+/// `mandarin {words}` in backticks, as a user types it, with the stick at
+/// `usb` only when several sticks hold Mandarin: the shortest command that
 /// works.
 fn fix(usb: &Path, words: &str) -> String {
     match SEVERAL.get() {
@@ -230,15 +230,15 @@ fn fix(usb: &Path, words: &str) -> String {
             let stick = NAMED
                 .with_borrow(Clone::clone)
                 .unwrap_or_else(|| usb.display().to_string());
-            format!("`stela {words} {}`", quoted(&stick))
+            format!("`mandarin {words} {}`", quoted(&stick))
         }
-        false => format!("`stela {words}`"),
+        false => format!("`mandarin {words}`"),
     }
 }
 
 /// How a message says to start over: the hidden `uninstall` is never
 /// suggested.
-const START_OVER: &str = "start over with `stela create` on the stick's whole disk, which \
+const START_OVER: &str = "start over with `mandarin create` on the stick's whole disk, which \
     erases it";
 
 /// `word` as a shell takes it as one argument.
@@ -254,7 +254,7 @@ fn quoted(word: &str) -> String {
 fn interrupted_text(usb: &Path) -> String {
     format!(
         "the create on this stick stopped part way: {} finishes it. To start over, make a new \
-         installer on the stick with `stela create`",
+         installer on the stick with `mandarin create`",
         fix(usb, "repair")
     )
 }
@@ -331,7 +331,7 @@ fn consent(environment: &Environment<'_>, yes: bool, question: &str, refusal: &s
 /// A question declined at a terminal: the person chose no, so the run
 /// stops there, having changed nothing. It is an answer, not a failure:
 /// the run closes with "Nothing was changed." and exits 0, as Quit in plain
-/// `stela` does. Without a terminal a question is refused instead, naming
+/// `mandarin` does. Without a terminal a question is refused instead, naming
 /// `--yes`, and the run fails.
 #[derive(Debug)]
 pub(super) struct Declined;
@@ -476,17 +476,17 @@ fn image_is_remote(ipsw: &Path, choice: InstallImage) -> Result<bool> {
     }
 }
 
-/// What one `stela` command does.
+/// What one `mandarin` command does.
 #[derive(Default)]
 enum Action {
-    /// Plain `stela`: look at the sticks and offer the next step.
+    /// Plain `mandarin`: look at the sticks and offer the next step.
     Home,
     /// Create a setup, or add an install to one with `--target`.
     #[default]
     Create,
     Status,
     Repair,
-    /// `update`: bring the stick to this Stela, and with `--macos` (the
+    /// `update`: bring the stick to this Mandarin, and with `--macos` (the
     /// request's `macos`) also to another macOS build.
     UpdateStela,
     /// Bring the stick to the request's `build` of macOS.
@@ -501,7 +501,7 @@ enum Action {
     HostFirmwareInstall(PathBuf),
 }
 
-/// One `stela` command: its action and the options it was given
+/// One `mandarin` command: its action and the options it was given
 /// (`setup::command` describes each).
 #[derive(Default)]
 pub(crate) struct Request {
@@ -514,13 +514,13 @@ pub(crate) struct Request {
     efi: Option<PathBuf>,
     model: Option<String>,
     pub(crate) build: String,
-    /// `update --macos`: the build the stick moves to after its Stela.
+    /// `update --macos`: the build the stick moves to after its Mandarin.
     macos: Option<String>,
     pub(crate) dry_run: bool,
     /// `--yes`: without a terminal, accept what a terminal run asks about,
     /// erasing aside.
     pub(crate) yes: bool,
-    /// The bytes of a download plain `stela`'s choice named and the person
+    /// The bytes of a download plain `mandarin`'s choice named and the person
     /// chose: a download of that size is not asked about again, any other
     /// is.
     accepted_download: Option<u64>,
@@ -676,9 +676,9 @@ struct Environment<'a> {
     remote_inventory: &'a InventoryOf,
     /// The install medium's piece size (`payload::PIECE_BYTES`).
     piece_bytes: u64,
-    /// The mount interface this `stela` writes for.
+    /// The mount interface this `mandarin` writes for.
     interface: Interface,
-    /// The revision of the bundles this `stela` prepares
+    /// The revision of the bundles this `mandarin` prepares
     /// (`stela_loader::boot_bundle::REVISION`).
     bundle_revision: u32,
     /// Where downloaded images may be, this user's cache first
@@ -703,7 +703,7 @@ struct Environment<'a> {
 }
 
 impl Environment<'_> {
-    /// The generation of the bundles this `stela` prepares.
+    /// The generation of the bundles this `mandarin` prepares.
     fn generation(&self) -> bundle::Generation {
         bundle::Generation {
             schema: self.interface.bundle_schema,
@@ -713,7 +713,7 @@ impl Environment<'_> {
 }
 
 /// The `stela.efi` at `path`, which must be a UEFI application with this
-/// `stela`'s mount interface.
+/// `mandarin`'s mount interface.
 fn read_efi(environment: &Environment<'_>, path: &Path) -> Result<Vec<u8>> {
     let image = fs::read(path).with_context(|| format!("cannot read {}", path.display()))?;
     ensure!(
@@ -725,8 +725,8 @@ fn read_efi(environment: &Environment<'_>, path: &Path) -> Result<Vec<u8>> {
         mount_interface::mismatch(environment.interface, mount_interface::find(&image))
     {
         bail!(
-            "{} is not the stela.efi this stela installs: {reason}. Omit --efi to install the \
-             stela.efi built into this stela.",
+            "{} is not the stela.efi this mandarin installs: {reason}. Omit --efi to install the \
+             stela.efi built into this mandarin.",
             path.display()
         );
     }
@@ -734,8 +734,8 @@ fn read_efi(environment: &Environment<'_>, path: &Path) -> Result<Vec<u8>> {
 }
 
 /// Whether `record`'s stela.efi is missing, is not the version the record
-/// names, or reads another interface than this `stela` writes, or its boot
-/// bundles are of an older revision than this `stela` prepares: the damage
+/// names, or reads another interface than this `mandarin` writes, or its boot
+/// bundles are of an older revision than this `mandarin` prepares: the damage
 /// `status` names `update` for, which `repair` then does first.
 fn needs_update(environment: &Environment<'_>, record: &Record) -> bool {
     if record.bundle_revision < environment.bundle_revision {
@@ -752,14 +752,14 @@ fn needs_update(environment: &Environment<'_>, record: &Record) -> bool {
 }
 
 /// Refuse to change a setup whose installed `stela.efi` reads another
-/// interface than this `stela` writes; `update` replaces it first.
+/// interface than this `mandarin` writes; `update` replaces it first.
 fn check_installed_efi(environment: &Environment<'_>, record: &Record) -> Result<()> {
     let tool = record.esp.join(LOADER_PATH);
     let image = fs::read(&tool).with_context(|| format!("cannot read {}", tool.display()))?;
     if mount_interface::mismatch(environment.interface, mount_interface::find(&image)).is_some() {
         bail!(
-            "Stela on this stick does not match this stela: update it first with {}, or use the \
-             stela that made it",
+            "Mandarin on this stick does not match this mandarin: update it first with {}, or use the \
+             mandarin that made it",
             fix(&record.esp, "update")
         );
     }
@@ -767,7 +767,7 @@ fn check_installed_efi(environment: &Environment<'_>, record: &Record) -> Result
 }
 
 /// Refuse to prepare bundles for `record` when its active ones are of
-/// another revision than this `stela` prepares: `update` prepares
+/// another revision than this `mandarin` prepares: `update` prepares
 /// them all at this one.
 fn check_bundle_revision(environment: &Environment<'_>, record: &Record) -> Result<()> {
     match revision_mismatch(environment, record) {
@@ -776,7 +776,7 @@ fn check_bundle_revision(environment: &Environment<'_>, record: &Record) -> Resu
     }
 }
 
-/// Why `record`'s active bundles are not of the revision this `stela`
+/// Why `record`'s active bundles are not of the revision this `mandarin`
 /// prepares, with the command that brings them to it.
 fn revision_mismatch(environment: &Environment<'_>, record: &Record) -> Option<String> {
     let (theirs, ours) = (record.bundle_revision, environment.bundle_revision);
@@ -785,11 +785,11 @@ fn revision_mismatch(environment: &Environment<'_>, record: &Record) -> Option<S
     }
     Some(if theirs < ours {
         format!(
-            "this stick's boot files were prepared by an older stela: prepare them again with {}",
+            "this stick's boot files were prepared by an older mandarin: prepare them again with {}",
             fix(&record.esp, "update")
         )
     } else {
-        "this stick's boot files were prepared by a newer stela: use that stela".into()
+        "this stick's boot files were prepared by a newer mandarin: use that mandarin".into()
     })
 }
 
@@ -799,16 +799,16 @@ fn writes_disks(action: &Action) -> bool {
     !matches!(action, Action::Status | Action::BootLog)
 }
 
-/// Whether `action` acts on a stick that holds Stela, found when STICK is
+/// Whether `action` acts on a stick that holds Mandarin, found when STICK is
 /// not given: every one but `create`, which finds a stick to erase, and
 /// `log`, which reads every disk.
 fn finds_usb(action: &Action) -> bool {
     !matches!(action, Action::Home | Action::Create | Action::BootLog)
 }
 
-/// The mounted volume of each of this computer's disks that holds a Stela
+/// The mounted volume of each of this computer's disks that holds a Mandarin
 /// setup, with the disk it is on: an EFI partition with the setup record,
-/// or else a data volume with Stela's `stela/boot` directory. One per disk.
+/// or else a data volume with Mandarin's `stela/boot` directory. One per disk.
 fn find_setups(host: &dyn Host) -> Result<Vec<(PathBuf, String)>> {
     let mut found = Vec::new();
     for disk in host.disks()? {
@@ -825,7 +825,7 @@ fn whole_disk(disk: &host::Disk) -> String {
     format!("{}{} ({})", host::DISK_PREFIX, disk.identifier, disk.name)
 }
 
-/// The mounted volume of `disk` that holds a Stela setup ([`find_setups`]).
+/// The mounted volume of `disk` that holds a Mandarin setup ([`find_setups`]).
 fn setup_volume(disk: &host::Disk) -> Option<PathBuf> {
     let mounts = || disk.partitions.iter().filter_map(|p| p.mount.as_ref());
     mounts()
@@ -863,8 +863,8 @@ fn stick_volume(host: &dyn Host, stick: &Path) -> Result<PathBuf> {
         .with_context(|| format!("this computer lists no disk {identifier}"))?;
     setup_volume(&disk).with_context(|| {
         format!(
-            "no mounted volume of {} ({}) holds Stela: mount its {} volume, or make an \
-             installer on it with `stela create {}`",
+            "no mounted volume of {} ({}) holds Mandarin: mount its {} volume, or make an \
+             installer on it with `mandarin create {}`",
             disk.identifier,
             disk.name,
             create::USB_VOLUME,
@@ -886,14 +886,14 @@ fn command_words(action: &Action) -> &'static str {
 
 /// The USB of the one disk that holds a setup ([`find_setups`]), with the
 /// disk it is on. None or several are an error that lists them, naming
-/// `stela {words}` with a stick; stela never guesses between two.
+/// `mandarin {words}` with a stick; mandarin never guesses between two.
 fn choose_setup(host: &dyn Host, words: &str) -> Result<(PathBuf, String)> {
     let found = find_setups(host)?;
     match found.as_slice() {
         [one] => Ok(one.clone()),
         [] => bail!(
-            "no mounted volume on this computer holds Stela: plug in the stick and mount its \
-             STELA volume, or make an installer with `stela create`"
+            "no mounted volume on this computer holds Mandarin: plug in the stick and mount its \
+             STELA volume, or make an installer with `mandarin create`"
         ),
         several => {
             let list: String = several
@@ -902,8 +902,8 @@ fn choose_setup(host: &dyn Host, words: &str) -> Result<(PathBuf, String)> {
                 .collect();
             let first = several[0].1.split(" (").next().unwrap_or_default();
             bail!(
-                "{} sticks hold Stela:\n{list}Name the one to use after the command, such as \
-                 `stela {words} {}`",
+                "{} sticks hold Mandarin:\n{list}Name the one to use after the command, such as \
+                 `mandarin {words} {}`",
                 several.len(),
                 quoted(first)
             )
@@ -940,7 +940,7 @@ fn create_installer(environment: &Environment<'_>, request: Request) -> Result<(
 }
 
 impl Request {
-    /// Plain `stela`: look at the sticks and offer the next step.
+    /// Plain `mandarin`: look at the sticks and offer the next step.
     pub(crate) fn home(global: Global) -> Self {
         Self {
             action: Action::Home,
@@ -1006,7 +1006,7 @@ impl Request {
         }
         // Said once, by the run that has the rights.
         if let Some(disk) = found {
-            eprintln!("Using the Stela stick {disk}");
+            eprintln!("Using the Mandarin stick {disk}");
         }
         // Under sudo, what this run downloads into the invoking user's
         // cache stays theirs, also when it stops with an error.
@@ -1101,7 +1101,7 @@ impl Request {
     fn act(mut self, environment: &Environment<'_>) -> Result<()> {
         let asks = environment.ui.interactive();
         let wizard = matches!(self.action, Action::Create) && self.usb.as_os_str().is_empty();
-        // A stela without its stela.efi says so before anything is asked.
+        // A mandarin without its stela.efi says so before anything is asked.
         if (wizard || matches!(self.action, Action::Home)) && self.efi.is_none() {
             let path = assets::resolve()?;
             read_efi(environment, &path)?;
@@ -1112,7 +1112,7 @@ impl Request {
             Action::Create if wizard => {
                 ensure!(
                     asks,
-                    "name the stick to erase without a terminal: stela create {} --confirm-disk \
+                    "name the stick to erase without a terminal: mandarin create {} --confirm-disk \
                      SIZE",
                     host::DISK_EXAMPLE
                 );
@@ -1136,7 +1136,7 @@ impl Request {
                 }
                 return create_installer(environment, self);
             }
-            // Plain `stela settings` on a terminal asks for each setting.
+            // Plain `mandarin settings` on a terminal asks for each setting.
             Action::Configure if asks && !settings::named(&self) => {
                 let record = read_record(environment, &self.usb)?;
                 if !settings::ask(environment, &mut self, Some(&record))? {
@@ -1163,9 +1163,9 @@ impl Request {
         self.model.as_deref().unwrap_or(PINNED_MODEL)
     }
 
-    /// Put this stela's stela.efi on the stick of `record`, preparing its
+    /// Put this mandarin's stela.efi on the stick of `record`, preparing its
     /// boot files again when they are of another generation; `allowed`
-    /// when this run already asked to change a newer Stela's stick, and
+    /// when this run already asked to change a newer Mandarin's stick, and
     /// `skips` when it reports and ends the device skips.
     fn update_stela(
         &self,
@@ -1254,7 +1254,7 @@ impl Request {
         if !matches!(action, Action::UpdateOs) {
             self.build = record.build.clone();
         }
-        // An older stela asks before it changes a newer stick; `update` and
+        // An older mandarin asks before it changes a newer stick; `update` and
         // a plain `repair` ask in their own words.
         let changes_stick = match &action {
             Action::Repair => !record.complete || record.replacing.is_some(),
@@ -1266,7 +1266,7 @@ impl Request {
                 environment,
                 &record,
                 self.yes,
-                "change it with this older stela",
+                "change it with this older mandarin",
             )?;
         }
         match action {
@@ -1274,7 +1274,7 @@ impl Request {
             Action::Repair if !record.complete => self.finish_create(environment, &record),
             // A macOS switch that removed the old copy for room goes on,
             // after what `status` names `update` for: the switch prepares
-            // bundles of this stela's revision. The repair names no
+            // bundles of this mandarin's revision. The repair names no
             // download: a large one is asked about, unless the menu's
             // choice named its size.
             Action::Repair if record.replacing.is_some() => {
@@ -1288,7 +1288,7 @@ impl Request {
                         text = self.update_stela(environment, record, (true, false))?;
                         if self.dry_run {
                             text.push_str(&format!(
-                                "  then          the switch to macOS {} goes on once Stela is \
+                                "  then          the switch to macOS {} goes on once Mandarin is \
                                  updated\n",
                                 home::macos_name(&build)
                             ));
@@ -1309,7 +1309,7 @@ impl Request {
                 let mut text = self.update_stela(environment, record, (false, self.dry_run))?;
                 match self.dry_run {
                     true => text.push_str(
-                        "  then          the repair checks the rest once Stela is updated\n",
+                        "  then          the repair checks the rest once Mandarin is updated\n",
                     ),
                     false => text.push_str(&doctor::repair(environment, &self)?),
                 }
@@ -1333,7 +1333,7 @@ impl Request {
                     text.push_str(&next.dispatch(environment)?);
                 }
                 if !dry_run {
-                    doctor::end_device_skips(&esp, "stela update")?;
+                    doctor::end_device_skips(&esp, "mandarin update")?;
                 }
                 Ok(text)
             }
@@ -1566,7 +1566,7 @@ fn host_firmware_mount(environment: &Environment<'_>, record: &Record) -> Result
 }
 
 /// The ESP to change: the EFI partition of `usb`'s disk, which must be
-/// mounted, sit on a removable disk and boot no loader but Stela's.
+/// mounted, sit on a removable disk and boot no loader but Mandarin's.
 fn locate_esp(host: &dyn Host, usb: &Path) -> Result<PathBuf> {
     ensure!(usb.is_dir(), "{} is not a mounted volume", usb.display());
     let volume = host.volume(usb)?;
@@ -1591,7 +1591,7 @@ fn locate_esp(host: &dyn Host, usb: &Path) -> Result<PathBuf> {
             })?,
         },
         None => bail!(
-            "{} is on a disk without an EFI partition. `stela create` erases a stick into one \
+            "{} is on a disk without an EFI partition. `mandarin create` erases a stick into one \
              when given its whole disk (such as {}), which deletes everything on it.",
             usb.display(),
             host::DISK_EXAMPLE
@@ -1608,7 +1608,7 @@ fn locate_esp(host: &dyn Host, usb: &Path) -> Result<PathBuf> {
     {
         ensure!(
             disk.erasable(),
-            "{} is on {} ({}), an internal disk{}. Stela changes only a removable stick: \
+            "{} is on {} ({}), an internal disk{}. Mandarin changes only a removable stick: \
              plug one in and name it.",
             esp.display(),
             disk.identifier,

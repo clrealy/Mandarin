@@ -1,6 +1,6 @@
 //! The installs of a setup: each a disk of the PC (an Apple region whose
 //! tail holds the machine state, or an Apple region and a machine-state
-//! partition) that is its own Stela machine with its own ECID,
+//! partition) that is its own Mandarin machine with its own ECID,
 //! NVRAM and SEP state, as two Macs are. One is the default `stela.cfg`
 //! boots; `stela.efi`'s startup choices (`choices.cfg`) list every install
 //! and its Install macOS, which restores the USB's install medium onto it
@@ -79,7 +79,7 @@ pub(super) fn machine_ecid(options: EcidOptions, notes: &mut Vec<String>) -> Res
         (Some(given), _) => Ok(given),
         (None, Some(recorded)) => Ok(recorded),
         (None, None) if sep_provisioned && !new_ecid => bail!(
-            "this disk's machine state belongs to an earlier Stela machine. Pass that machine's \
+            "this disk's machine state belongs to an earlier Mandarin machine. Pass that machine's \
              ECID with --ecid (its old stick's EFI/stela/setup.json, or its `state backup` file, \
              names it), or --new-ecid to start a new machine, which orphans the old state."
         ),

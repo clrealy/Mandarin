@@ -1,4 +1,4 @@
-//! `stela`'s command line. Plain `stela` looks at the plugged-in sticks and
+//! `mandarin`'s command line. Plain `mandarin` looks at the plugged-in sticks and
 //! offers the next step; each explicit command is what that menu runs, with
 //! only the options it takes, so the parser refuses every other combination.
 //! Each form becomes one [`Request`] for the action it names. Options for
@@ -15,7 +15,7 @@ pub(crate) struct Global {
     pub(crate) yes: bool,
 }
 
-/// One of `stela`'s commands.
+/// One of `mandarin`'s commands.
 #[derive(Subcommand)]
 pub(crate) enum Command {
     /// Erase a stick and make a macOS installer on it
@@ -24,9 +24,9 @@ pub(crate) enum Command {
                       erasing needs --confirm-disk."
     )]
     Create(Box<Create>),
-    /// Bring a stick to this version of Stela
+    /// Bring a stick to this version of Mandarin
     #[command(
-        long_about = "Replace the stick's Stela with this version and prepare its boot\n\
+        long_about = "Replace the stick's Mandarin with this version and prepare its boot\n\
                       files again when needed. Downloads only the boot files it needs."
     )]
     Update(Update),
@@ -54,7 +54,7 @@ pub(crate) enum Command {
                       file to attach to a report; otherwise they are printed."
     )]
     Log(Log),
-    /// Remove everything Stela wrote to a stick.
+    /// Remove everything Mandarin wrote to a stick.
     #[command(hide = true)]
     Uninstall(Stick),
     /// Change an install's NVRAM on its machine-state partition, which is
@@ -112,7 +112,7 @@ fn path() -> impl TypedValueParser<Value = PathBuf> {
 }
 
 /// The stick a command acts on: without it, the one plugged-in stick that
-/// holds Stela.
+/// holds Mandarin.
 #[derive(Args)]
 pub(crate) struct Stick {
     /// The stick's whole disk or one of its mounted volumes.
@@ -285,7 +285,7 @@ impl Addressing {
 }
 
 /// The same addresses, hidden: a new installer takes DHCP's unless a
-/// script names them; `stela settings` changes them.
+/// script names them; `mandarin settings` changes them.
 #[derive(Args)]
 struct HiddenAddressing {
     #[arg(long, value_name = "ADDRESS/PREFIX", value_parser = super::addresses::ipv4, hide = true)]
@@ -342,11 +342,11 @@ impl Machine {
     }
 }
 
-/// `stela create`.
+/// `mandarin create`.
 #[derive(Args)]
 pub(crate) struct Create {
     /// The stick's whole disk (/dev/sdb, disk5 or PhysicalDrive2), which
-    /// is erased, or one of its mounted volumes. Without it, stela asks.
+    /// is erased, or one of its mounted volumes. Without it, mandarin asks.
     #[arg(
         value_name = "STICK",
         value_parser = path(),
@@ -383,7 +383,7 @@ pub(crate) struct Create {
         verbatim_doc_comment
     )]
     confirm_disk: Option<String>,
-    /// Where downloaded images are kept: Stela's per-user cache by default.
+    /// Where downloaded images are kept: Mandarin's per-user cache by default.
     #[arg(long, hide = true)]
     download_dir: Option<PathBuf>,
     /// Give this USB4 device a PCIe tunnel on PCs without an IOMMU that
@@ -392,14 +392,14 @@ pub(crate) struct Create {
     usb4_allow: Vec<String>,
     #[command(flatten)]
     addressing: HiddenAddressing,
-    /// The `stela.efi` to install instead of the one built into `stela`.
+    /// The `stela.efi` to install instead of the one built into `mandarin`.
     #[arg(long, hide = true)]
     efi: Option<PathBuf>,
-    /// The Mac model Stela presents: Mac14,3 (Mac mini M2), the one
+    /// The Mac model Mandarin presents: Mac14,3 (Mac mini M2), the one
     /// supported now.
     #[arg(long, hide = true)]
     model: Option<String>,
-    /// The PC's partition that becomes the Mac's internal SSD, when stela
+    /// The PC's partition that becomes the Mac's internal SSD, when mandarin
     /// runs on the PC itself; on an existing setup it adds another install.
     #[arg(long, value_parser = partition_name, hide = true)]
     target: Option<String>,
@@ -415,7 +415,7 @@ pub(crate) struct Create {
     #[arg(long, requires = "target", hide = true)]
     erase_target: bool,
     /// Write fresh machine state over bytes that are neither blank nor
-    /// Stela's machine state.
+    /// Mandarin's machine state.
     #[arg(long, requires = "target", hide = true)]
     initialize_nor: bool,
     /// The new install's name (macOS by default).
@@ -481,7 +481,7 @@ impl Create {
     }
 }
 
-/// `stela update`.
+/// `mandarin update`.
 #[derive(Args)]
 pub(crate) struct Update {
     #[command(flatten)]
@@ -499,10 +499,10 @@ pub(crate) struct Update {
     /// Use this IPSW instead of downloading
     #[arg(long, value_name = "FILE")]
     ipsw: Option<PathBuf>,
-    /// Where downloaded images are kept: Stela's per-user cache by default.
+    /// Where downloaded images are kept: Mandarin's per-user cache by default.
     #[arg(long, hide = true)]
     download_dir: Option<PathBuf>,
-    /// The `stela.efi` to install instead of the one built into `stela`.
+    /// The `stela.efi` to install instead of the one built into `mandarin`.
     #[arg(long, hide = true)]
     efi: Option<PathBuf>,
 }
@@ -519,7 +519,7 @@ impl Update {
     }
 }
 
-/// `stela repair`.
+/// `mandarin repair`.
 #[derive(Args)]
 pub(crate) struct Repair {
     #[command(flatten)]
@@ -544,7 +544,7 @@ pub(crate) struct Repair {
         verbatim_doc_comment
     )]
     wifi_passphrase_file: Option<PathBuf>,
-    /// Where downloaded images are kept: Stela's per-user cache by default.
+    /// Where downloaded images are kept: Mandarin's per-user cache by default.
     #[arg(long, hide = true)]
     download_dir: Option<PathBuf>,
     /// Erase the other file system an install's SSD partition holds.
@@ -580,7 +580,7 @@ impl Repair {
     }
 }
 
-/// `stela status`.
+/// `mandarin status`.
 #[derive(Args)]
 pub(crate) struct Status {
     #[command(flatten)]
@@ -590,7 +590,7 @@ pub(crate) struct Status {
     full: bool,
 }
 
-/// `stela settings`.
+/// `mandarin settings`.
 #[derive(Args)]
 pub(crate) struct Settings {
     #[command(flatten)]
@@ -641,7 +641,7 @@ impl Settings {
     }
 }
 
-/// `stela log`.
+/// `mandarin log`.
 #[derive(Args)]
 pub(crate) struct Log {
     /// One disk, volume, disk image or boot.log copy to read instead of

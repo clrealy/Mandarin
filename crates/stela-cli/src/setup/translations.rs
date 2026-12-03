@@ -24,7 +24,7 @@
 //! The home is the stick's FAT32 data partition, which also holds the install
 //! medium and the boot bundles, as the firmware writes it. `stela.efi`
 //! writes only its own translator id's pack, never past the bound. Setup
-//! keeps the most recently written pack and removes the others when Stela is
+//! keeps the most recently written pack and removes the others when Mandarin is
 //! updated or repaired. A damaged pack is harmless (the engine
 //! discards it); `status` names it and `repair` removes it.
 use super::{MARGIN, host::FileSystem, host::Host};

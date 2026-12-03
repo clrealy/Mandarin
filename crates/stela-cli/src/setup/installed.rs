@@ -16,7 +16,7 @@
 //! record. Install macOS's restore writes the Apple region, as on a Mac; a
 //! region that holds anything but a guest disk
 //! or zeros is used only with `--erase-target`, so no host data is lost by
-//! accident. Every later Stela or macOS update keeps both partitions.
+//! accident. Every later Mandarin or macOS update keeps both partitions.
 use super::ecid::Ecid;
 use super::host::{Host, PartitionInfo, bytes_text};
 use anyhow::{Context, Result, bail, ensure};
@@ -54,7 +54,7 @@ pub(super) struct InstalledDisk {
     /// the Apple region. None for a machine-state partition of its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) machine_state_offset: Option<u64>,
-    /// The Apple region is a partition of the Stela stick, and every PC disk
+    /// The Apple region is a partition of the Mandarin stick, and every PC disk
     /// is the Mac's external drive (`--external-disks`), which recoveryOS
     /// partitions, formats and installs macOS onto.
     #[serde(default, skip_serializing_if = "core::ops::Not::not")]
@@ -182,7 +182,7 @@ pub(super) enum Role {
 }
 
 /// Where a command that changes the PC's own disk works.
-const ON_THE_PC: &str = "run stela on the PC itself, for example from a Linux live USB, with \
+const ON_THE_PC: &str = "run mandarin on the PC itself, for example from a Linux live USB, with \
     that disk connected";
 
 /// The partition identifier that is still `disk`'s partition in `role`:
@@ -206,7 +206,7 @@ pub(super) fn confirm(
     ensure!(
         !disk.is_chosen(),
         "this install's disk is chosen in stela.efi on the PC, so the stick does not record \
-         where it is and stela cannot reach it from any computer"
+         where it is and mandarin cannot reach it from any computer"
     );
     let (recorded, serial, guid, what) = match role {
         Role::AppleRegion => (
@@ -260,7 +260,7 @@ pub(super) fn confirm(
     }
     ensure!(
         info.mount.is_none(),
-        "{identifier} is mounted; this install's {what} is a raw partition Stela owns"
+        "{identifier} is mounted; this install's {what} is a raw partition Mandarin owns"
     );
     Ok(identifier)
 }
@@ -363,7 +363,7 @@ pub(super) struct Request<'a> {
     /// The setup USB's whole disk, which holds neither partition, unless
     /// the Apple region is the stick's own (`external_disks`).
     pub(super) usb_disk: Option<&'a str>,
-    /// The Apple region is a partition of the Stela stick, and the PC's disks
+    /// The Apple region is a partition of the Mandarin stick, and the PC's disks
     /// are the Mac's external drives.
     pub(super) external_disks: bool,
 }
@@ -387,7 +387,7 @@ pub(super) struct Checked {
 /// span: a known signature at its documented offset, near the start or
 /// the end, or at a copy past the start, is that kind of data
 /// (`signatures::probe`); a zeroed first MiB with no signature anywhere
-/// probed is blank, as Stela's erases leave it. A partition that cannot be
+/// probed is blank, as Mandarin's erases leave it. A partition that cannot be
 /// read is refused, never taken for blank.
 fn contents(host: &dyn Host, partition: &str, bytes: u64) -> Result<Contents> {
     let found = signatures::probe(bytes, &mut |offset, length| {
@@ -420,7 +420,7 @@ fn guest_disk_bytes(head: &[u8]) -> Option<u64> {
     })
 }
 
-/// `identifier` as a partition Stela may own. A mounted one is refused,
+/// `identifier` as a partition Mandarin may own. A mounted one is refused,
 /// unless `erasing` says setup erases it anyway, after unmounting it.
 fn usable(
     host: &dyn Host,
@@ -440,14 +440,14 @@ fn usable(
     );
     ensure!(
         usb_disk != Some(info.disk.as_str()),
-        "{identifier} is on the Stela stick; the {role} belongs on the PC's own disk"
+        "{identifier} is on the Mandarin stick; the {role} belongs on the PC's own disk"
     );
     if erasing {
         return Ok(info);
     }
     if let Some(mount) = &info.mount {
         bail!(
-            "{identifier} is mounted at {}: the {role} is a raw partition Stela owns. Move \
+            "{identifier} is mounted at {}: the {role} is a raw partition Mandarin owns. Move \
              anything you keep elsewhere, then pass --erase-target, which unmounts and erases it.",
             mount.display()
         );
@@ -455,7 +455,7 @@ fn usable(
     if let Some(container) = &info.container {
         bail!(
             "{identifier} backs APFS container {container}, whose volumes are mounted: the {role} \
-             is a raw partition Stela owns. Move anything you keep elsewhere, then pass \
+             is a raw partition Mandarin owns. Move anything you keep elsewhere, then pass \
              --erase-target, which unmounts and erases it; the container of the running system \
              cannot be used."
         );
@@ -551,12 +551,12 @@ pub(super) fn check(host: &dyn Host, request: &Request) -> Result<Checked> {
         // A partition of the stick itself: `--target` names the PC's disks
         // only, so `--erase-target` cannot reach it.
         Contents::Other(what) if request.external_disks => bail!(
-            "{} on the stick holds {what}, not a Stela macOS disk; installing macOS onto it \
+            "{} on the stick holds {what}, not a Mandarin macOS disk; installing macOS onto it \
              would erase it. Copy off what you keep, then delete or wipe that partition.",
             region.identifier
         ),
         Contents::Other(what) => bail!(
-            "{} holds {what}, not a Stela macOS disk; installing macOS onto it would erase it. \
+            "{} holds {what}, not a Mandarin macOS disk; installing macOS onto it would erase it. \
              Pass --erase-target to use it anyway.",
             region.identifier
         ),
@@ -712,7 +712,7 @@ pub(super) fn check(host: &dyn Host, request: &Request) -> Result<Checked> {
 }
 
 /// The Apple region of `disk`, when it holds another file system than a
-/// guest disk: the PC's own OS mounts it and clears its free space, Stela's
+/// guest disk: the PC's own OS mounts it and clears its free space, Mandarin's
 /// machine state included. A disk Install macOS chooses in `stela.efi` has
 /// none on this computer.
 pub(super) fn foreign(host: &dyn Host, disk: &InstalledDisk) -> Result<Option<PartitionInfo>> {
@@ -721,7 +721,7 @@ pub(super) fn foreign(host: &dyn Host, disk: &InstalledDisk) -> Result<Option<Pa
     }
     let identifier = confirm(host, disk, Role::AppleRegion, None)?;
     let info = host.partition(&identifier)?;
-    // A machine state in the region's tail is Stela's, not the guest's.
+    // A machine state in the region's tail is Mandarin's, not the guest's.
     let guest_bytes = disk.machine_state_offset.unwrap_or(info.bytes);
     Ok(match contents(host, &identifier, guest_bytes)? {
         Contents::Other(_) => Some(info),

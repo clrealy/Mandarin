@@ -72,7 +72,7 @@ const ESP: GUID = GUID::from_u128(0xc12a7328_f81f_11d2_ba4b_00a0c93ec93b);
 /// Physical drive numbers setup looks for.
 const DRIVES: u32 = 128;
 
-/// The computer `stela` runs on.
+/// The computer `mandarin` runs on.
 pub(crate) struct System;
 
 /// `text` as a NUL-terminated wide string.

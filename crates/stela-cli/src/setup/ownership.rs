@@ -1,4 +1,4 @@
-//! Stela's cache stays its user's under `sudo`. Every Unix setup that
+//! Mandarin's cache stays its user's under `sudo`. Every Unix setup that
 //! writes a disk runs as root through `sudo`, and creates its downloads as
 //! root; in the invoking user's own cache (macOS keeps `HOME` under
 //! `sudo`), that user could then neither remove them nor go on with them

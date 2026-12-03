@@ -21,7 +21,7 @@ use stela_loader::mount_interface::{Choice, Choices};
 /// What setup writes, recorded on the ESP so `uninstall` can remove it.
 /// Records before schema 8 also named a recoveryOS bundle on the stick, and
 /// records before schema 9 kept the data partition's files under `EFI/`;
-/// this `stela` reads them only to uninstall them.
+/// this `mandarin` reads them only to uninstall them.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub(super) struct Record {
     pub(super) schema_version: u32,
@@ -49,7 +49,7 @@ pub(super) struct Record {
     /// Schema 3: the installed `stela.efi`'s version.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) stela_version: Option<String>,
-    /// The Stela version that made or last updated the setup
+    /// The Mandarin version that made or last updated the setup
     /// (`setup::release`); none before 0.4.
     #[serde(
         default,
@@ -251,7 +251,7 @@ impl Record {
         Ok(self.line(install.disk.options(install.ecid)?))
     }
 
-    /// `stela.cfg`: the default install. Every setup this `stela` reads
+    /// `stela.cfg`: the default install. Every setup this `mandarin` reads
     /// has one ([`read_record`]).
     pub(super) fn options_text(&self) -> Result<String> {
         self.default()
@@ -339,7 +339,7 @@ impl Record {
     }
 
     /// The name of `install`'s Install macOS or Update macOS
-    /// (Stela) choice.
+    /// (Mandarin) choice.
     pub(super) fn restore_choice(&self, kind: Kind, install: &machines::Install) -> String {
         if self.installs.len() == 1 {
             return restore_choice_name(kind).into();
@@ -502,7 +502,7 @@ pub(super) fn read_record(environment: &Environment<'_>, usb: &Path) -> Result<R
     let path = esp.join(RECORD);
     ensure!(
         path.is_file(),
-        "{} holds no Stela setup: make an installer on the stick with `stela create`",
+        "{} holds no Mandarin setup: make an installer on the stick with `mandarin create`",
         usb.display()
     );
     let header: serde_json::Value = stela_engine::read_json(&path)
@@ -510,12 +510,12 @@ pub(super) fn read_record(environment: &Environment<'_>, usb: &Path) -> Result<R
     let schema = header["schema_version"].as_u64().unwrap_or(0);
     ensure!(
         header["kind"] == RECORD_KIND && schema <= u64::from(RECORD_SCHEMA),
-        "this stick's setup cannot be read by this stela; a newer stela may have made it"
+        "this stick's setup cannot be read by this mandarin; a newer mandarin may have made it"
     );
     ensure!(
         schema == u64::from(RECORD_SCHEMA),
-        "this stick was made by a stela too old for this one to read. Start over with \
-         `stela create` on the stick's whole disk, which erases it"
+        "this stick was made by a mandarin too old for this one to read. Start over with \
+         `mandarin create` on the stick's whole disk, which erases it"
     );
     let mut value = header;
     // A data partition out of reach is reported as that: the record's old
@@ -524,7 +524,7 @@ pub(super) fn read_record(environment: &Environment<'_>, usb: &Path) -> Result<R
     let volume = match reached_volume(environment.host, &esp, usb) {
         Ok(volume) => volume,
         Err(error) if volume_gone(&value) => {
-            return Err(error.context("the Stela setup on this stick cannot be read whole"));
+            return Err(error.context("the Mandarin setup on this stick cannot be read whole"));
         }
         Err(_) => esp.clone(),
     };
@@ -533,26 +533,26 @@ pub(super) fn read_record(environment: &Environment<'_>, usb: &Path) -> Result<R
         .with_context(|| format!("cannot read setup record {}", path.display()))?;
     ensure!(
         !record.installs.is_empty(),
-        "this stick's setup names no install. Start over with `stela create` on the stick's \
+        "this stick's setup names no install. Start over with `mandarin create` on the stick's \
          whole disk, which erases it"
     );
     Ok(record)
 }
 
-/// What the EFI partition of `usb` says about a Stela setup.
+/// What the EFI partition of `usb` says about a Mandarin setup.
 pub(super) enum Probe {
-    /// No setup record: no Stela on it.
+    /// No setup record: no Mandarin on it.
     Absent,
     Read(Box<Record>),
-    /// A record of a newer schema, from the newer Stela it names.
+    /// A record of a newer schema, from the newer Mandarin it names.
     Newer(String),
     /// A record that cannot be read, or an EFI partition that cannot be
-    /// found or mounted: why. It may hold Stela.
+    /// found or mounted: why. It may hold Mandarin.
     Unreadable(String),
 }
 
 /// What `usb`'s EFI partition holds: no record is told apart from a record
-/// that cannot be read, which is never taken for no Stela.
+/// that cannot be read, which is never taken for no Mandarin.
 pub(super) fn probe(environment: &Environment<'_>, usb: &Path) -> Probe {
     let esp = match locate_esp(environment.host, usb) {
         Ok(esp) => esp,
@@ -562,7 +562,7 @@ pub(super) fn probe(environment: &Environment<'_>, usb: &Path) -> Probe {
     if !path.exists() {
         return Probe::Absent;
     }
-    // A newer schema names the Stela that wrote it, when it can be read.
+    // A newer schema names the Mandarin that wrote it, when it can be read.
     if let Ok(header) = stela_engine::read_json::<serde_json::Value>(&path)
         && header["kind"] == RECORD_KIND
         && header["schema_version"]
@@ -664,7 +664,7 @@ fn rebase(value: &mut serde_json::Value, esp: &Path, volume: &Path) {
 
 /// Any schema's record, for `uninstall`: the bundles of an older
 /// schema's record that name no kind or `recovery` are recoveryOS bundles,
-/// which this `stela` has no kind for; their build directories are removed
+/// which this `mandarin` has no kind for; their build directories are removed
 /// with the rest. Before schema 9 the data partition's files were under
 /// `EFI/`, which the record's volumes then gain, so every directory derived
 /// from them is where that setup wrote it. Its paths follow the stick to where

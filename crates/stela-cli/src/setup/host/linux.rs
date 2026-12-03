@@ -57,7 +57,7 @@ const SYSTEM_MOUNTS: [&str; 17] = [
 /// The `BLKRRPART` ioctl: reread the partition table.
 const BLKRRPART: u64 = 0x125f;
 
-/// The computer `stela` runs on.
+/// The computer `mandarin` runs on.
 pub(crate) struct System;
 
 #[derive(Deserialize)]
@@ -477,7 +477,7 @@ impl Host for System {
             static NOTED: Once = Once::new();
             NOTED.call_once(|| {
                 eprintln!(
-                    "Note: stela cannot tell which disk this computer runs from ({reason}), so it \
+                    "Note: mandarin cannot tell which disk this computer runs from ({reason}), so it \
                      erases a stick only once its model or size is typed back."
                 );
             });

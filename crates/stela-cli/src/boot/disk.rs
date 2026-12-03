@@ -1,5 +1,5 @@
 //! `boot prepare --disk`: the boot bundle from an installed system's Preboot
-//! volume, built by `stela_loader::installed` with Stela's own APFS reader,
+//! volume, built by `stela_loader::installed` with Mandarin's own APFS reader,
 //! the same code `stela.efi` runs at boot; with `--upgrade` a staged
 //! update's (`stela_loader::upgrade`), and with `--disk-recovery` a
 //! recoveryOS's (`stela_loader::recovery`).

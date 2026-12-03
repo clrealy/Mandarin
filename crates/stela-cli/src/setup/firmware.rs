@@ -251,7 +251,7 @@ fn download(client: &Client, artifact: &Artifact) -> Result<Vec<u8>> {
             &spec.wire.urls(),
             &mut std::thread::sleep,
         )?;
-        // The download matched its pin, so a failure here is Stela's.
+        // The download matched its pin, so a failure here is Mandarin's.
         let bytes = spec
             .extract(&wire)
             .and_then(|bytes| Ok(artifact.verify(&bytes).map(|()| bytes)?))
@@ -350,8 +350,8 @@ fn download_slice(
         artifact.member,
         answers.join("; "),
         if all_gone {
-            ". The file has moved or changed where it is published, so this Stela cannot get \
-             it; a newer Stela can"
+            ". The file has moved or changed where it is published, so this Mandarin cannot get \
+             it; a newer Mandarin can"
         } else {
             ""
         }
@@ -717,7 +717,7 @@ fn remove_superseded(esp: &Path, volume: &Path, files: &[(&Artifact, &Artifact)]
     Ok(())
 }
 
-/// What `stela status` says of the bundle on `volume`.
+/// What `mandarin status` says of the bundle on `volume`.
 pub(super) fn bundle_status(volume: &Path) -> std::result::Result<String, String> {
     let path = volume.join(bundle::MANIFEST);
     let Ok(bytes) = fs::read(&path) else {
@@ -800,7 +800,7 @@ fn binds(image: &host_firmware::Image<'_>, request: &Request) -> bool {
 
 /// What the newest firmware inventory in a USB's boot log asks for that the
 /// USB's firmware lacks: files with a pinned source, which `repair` and
-/// `update stela` add, and files without one, which they name.
+/// `update mandarin` add, and files without one, which they name.
 #[derive(Debug, Default)]
 pub(super) struct Requested {
     pub(super) pinned: Vec<Request>,
@@ -828,7 +828,7 @@ impl Requested {
         self.pinned.is_empty() && self.unpinned.is_empty() && self.unreadable.is_none()
     }
 
-    /// The lines `repair` and `update stela` report.
+    /// The lines `repair` and `update mandarin` report.
     pub(super) fn lines(&self) -> Vec<String> {
         let mut lines = Vec::new();
         if let Some(why) = &self.unreadable {
@@ -844,7 +844,7 @@ impl Requested {
         }
         for request in &self.unpinned {
             lines.push(format!(
-                "the last boot asked for {}, which Stela has no pinned source for; the device \
+                "the last boot asked for {}, which Mandarin has no pinned source for; the device \
                  stays off",
                 describe(request)
             ));
@@ -1745,7 +1745,7 @@ mod tests {
         );
         assert!(error.contains("answered 404 Not Found"), "{error}");
         assert!(
-            error.ends_with("The file has moved or changed where it is published, so this Stela cannot get it; a newer Stela can"),
+            error.ends_with("The file has moved or changed where it is published, so this Mandarin cannot get it; a newer Mandarin can"),
             "{error}"
         );
         // Neither is asked again.
@@ -1991,7 +1991,7 @@ mod tests {
             "{lines}"
         );
         assert!(
-            lines.contains("brcm/synthetic.bin (synthetic-bluetooth pci:14e4:5fa0 c0), which Stela has no pinned source for"),
+            lines.contains("brcm/synthetic.bin (synthetic-bluetooth pci:14e4:5fa0 c0), which Mandarin has no pinned source for"),
             "{lines}"
         );
         // The plan keeps what the stick holds and downloads nothing in a dry run.

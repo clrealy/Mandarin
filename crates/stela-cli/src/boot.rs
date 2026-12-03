@@ -964,7 +964,7 @@ impl Prepare {
         let boot_manifest = match (self.restore, self.ecid) {
             (true, Some(ecid)) => {
                 let manifest = ipsw.read(members::BUILD_MANIFEST, BUILD_MANIFEST_LIMIT)?;
-                // `stela`'s own runs (`quiet`) show one step, "Preparing and
+                // `mandarin`'s own runs (`quiet`) show one step, "Preparing and
                 // signing the boot files", and never the machine's ECID.
                 if !self.quiet {
                     eprintln!(

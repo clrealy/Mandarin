@@ -1,5 +1,5 @@
 //! The create wizard: the questions that make an installer on a stick plain
-//! `stela` or `stela create` chose, asked through [`Ui`] so tests script
+//! `mandarin` or `mandarin create` chose, asked through [`Ui`] so tests script
 //! them. Only real choices are asked: the installer always (Offline shown
 //! unavailable with its reason where it cannot be made), and Wi-Fi for an
 //! Online installer. The macOS version is the newest tested one and the
@@ -48,10 +48,10 @@ impl Usb {
             .disks()?
             .into_iter()
             .find(|d| d.identifier == self.id)
-            .context("the chosen stick was disconnected; run stela again")?;
+            .context("the chosen stick was disconnected; run mandarin again")?;
         ensure!(
             disk.erasable() && *self == Self::from_disk(&disk, host),
-            "the chosen stick changed; run stela again and choose it again"
+            "the chosen stick changed; run mandarin again and choose it again"
         );
         Ok(())
     }
@@ -71,7 +71,7 @@ impl Usb {
     }
 
     /// Why erasing it needs its model or size typed back: a disk other than
-    /// a USB stick, or any disk when stela cannot tell which one this
+    /// a USB stick, or any disk when mandarin cannot tell which one this
     /// computer runs from (`host::typed_reason`).
     fn why_typed(&self) -> Option<&'static str> {
         host::typed_reason(self.removal, self.bytes)
@@ -218,7 +218,7 @@ pub(super) fn configure(
     let ui = environment.ui;
     ensure!(
         ui.interactive(),
-        "making an installer step by step needs a terminal; scripts run `stela create STICK \
+        "making an installer step by step needs a terminal; scripts run `mandarin create STICK \
          --confirm-disk SIZE`"
     );
     match ask(environment, command, stick) {
@@ -337,20 +337,20 @@ fn ask(environment: &Environment<'_>, command: &mut Request, stick: &Stick) -> R
                 None => "choose Quit".into(),
             };
             ui.warning(&format!(
-                "This stick holds Stela with macOS {}: a new installer replaces it. To keep it, \
+                "This stick holds Mandarin with macOS {}: a new installer replaces it. To keep it, \
                  {keep}.",
                 super::home::macos_name(&record.build)
             ))?;
         }
         match &stick.state {
             super::home::State::Unreadable(reason) => ui.warning(&format!(
-                "This stick may hold Stela, but stela cannot read it: {} A new installer \
+                "This stick may hold Mandarin, but mandarin cannot read it: {} A new installer \
                  replaces whatever it holds. To keep it, choose Quit.",
                 super::home::sentence(reason)
             ))?,
             super::home::State::Newer(version) if stick.record.is_none() => {
                 ui.warning(&format!(
-                    "This stick holds Stela {version}: a new installer replaces it. To keep it, \
+                    "This stick holds Mandarin {version}: a new installer replaces it. To keep it, \
                  choose Quit."
                 ))?
             }
@@ -406,7 +406,7 @@ fn change(environment: &Environment<'_>, command: &Request, online: bool) -> Res
     Ok(rows[index].0)
 }
 
-/// The macOS version: each build Stela was tested with.
+/// The macOS version: each build Mandarin was tested with.
 fn choose_macos(environment: &Environment<'_>, command: &mut Request) -> Result<()> {
     let builds: Vec<_> = environment.builds.iter().collect();
     let labels: Vec<String> = builds
