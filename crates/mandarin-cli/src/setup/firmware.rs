@@ -1948,7 +1948,7 @@ mod tests {
         .unwrap();
         // A mandarin.efi before the bundle, which reads exact per-PC files.
         let mut image = host_firmware::MOUNT_CAPABILITY;
-        image[20] = 3;
+        image[23] = 3;
         // No log, or a log without requests: nothing.
         assert!(requested(&esp, &image).unwrap().is_empty());
         boot_log(&esp, &["CHOICE 1 (macOS)\n"]);

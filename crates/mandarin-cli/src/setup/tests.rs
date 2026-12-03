@@ -5250,7 +5250,7 @@ fn legacy_operations_reject_oversized_firmware() {
     setup(&environment(&f.host), command(&f, &f.esp)).unwrap();
     let legacy = f._dir.path().join("firmware-v1.efi");
     let mut marker = MOUNT_CAPABILITY;
-    marker[20] = 1;
+    marker[23] = 1;
     let mut image = efi_image(b"firmware-v1");
     image.extend_from_slice(&marker);
     fs::write(&legacy, image).unwrap();
@@ -5373,7 +5373,7 @@ fn host_firmware_publication_preserves_guest_bundles() {
     let aware = f._dir.path().join("firmware-aware.efi");
     let mut image = efi_image(b"firmware-aware");
     let mut legacy_marker = mandarin_loader::host_firmware::MOUNT_CAPABILITY;
-    legacy_marker[20] = 1;
+    legacy_marker[23] = 1;
     image.extend_from_slice(&legacy_marker);
     fs::write(&aware, image).unwrap();
     rerun(&f, |c| {
@@ -5772,7 +5772,7 @@ fn status_and_repair_name_the_firmware_the_last_boot_asked_for() {
     let mut image = efi_image(b"firmware-aware");
     // A mandarin.efi before the bundle, which reads exact per-PC files.
     let mut marker = MOUNT_CAPABILITY;
-    marker[20] = 3;
+    marker[23] = 3;
     image.extend_from_slice(&marker);
     fs::write(&aware, image).unwrap();
     rerun(&f, |c| {

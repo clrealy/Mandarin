@@ -486,14 +486,14 @@ mod tests {
     fn names_are_nul_terminated_and_distinct() {
         let text = |name: &[u16]| String::from_utf16(&name[..name.len() - 1]).unwrap();
         assert_eq!(text(&HEADER_NAME), "MandarinStopHeader");
-        assert_eq!(HEADER_NAME[15], 0);
+        assert_eq!(HEADER_NAME[18], 0);
         for index in 0..PIECES {
             let name = piece_name(index);
             let digit = char::from_digit(index as u32, 36)
                 .unwrap()
                 .to_ascii_uppercase();
             assert_eq!(text(&name), alloc::format!("MandarinStop{digit}"));
-            assert_eq!(name[10], 0);
+            assert_eq!(name[13], 0);
         }
     }
 
@@ -677,7 +677,7 @@ mod tests {
 
     #[test]
     fn pieces_past_the_tenth_are_named_by_letters() {
-        let last = |index| piece_name(index)[9];
+        let last = |index| piece_name(index)[12];
         assert_eq!(last(0), u16::from(b'0'));
         assert_eq!(last(9), u16::from(b'9'));
         assert_eq!(last(10), u16::from(b'A'));

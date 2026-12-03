@@ -16,13 +16,13 @@ fn manifest(images: Vec<Value>) -> Vec<u8> {
 #[test]
 fn mount_revision_checks_each_image_without_downgrading_unknown_contracts() {
     let mut legacy = MOUNT_CAPABILITY;
-    legacy[20] = 1;
+    legacy[23] = 1;
     let mut unknown = MOUNT_CAPABILITY;
-    unknown[20] = 5;
+    unknown[23] = 5;
     let mut small = MOUNT_CAPABILITY;
-    small[20] = 2;
+    small[23] = 2;
     let mut no_bundle = MOUNT_CAPABILITY;
-    no_bundle[20] = 3;
+    no_bundle[23] = 3;
     assert!(reads_bundle(&MOUNT_CAPABILITY));
     assert!(!reads_bundle(&no_bundle) && supports_mount(&no_bundle));
     let current = MountLimits::from_image(&MOUNT_CAPABILITY).unwrap();
@@ -89,7 +89,7 @@ fn installed_mount_checks_bounded_metadata_before_efi_replacement() {
     item["length"] = json!(63_571_696);
     std::fs::write(directory.join("manifest.json"), manifest(vec![item])).unwrap();
     let mut legacy = MOUNT_CAPABILITY;
-    legacy[20] = 1;
+    legacy[23] = 1;
     assert!(check_installed_mount(&directory, &legacy).is_err());
     let error = Package::read_for_mount(&directory, &legacy).err().unwrap();
     assert!(error.to_string().contains("image limit"));

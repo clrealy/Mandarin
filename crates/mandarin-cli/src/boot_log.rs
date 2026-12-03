@@ -1547,10 +1547,7 @@ pub(crate) mod tests {
         );
         // A FAT32 volume that is no stick is passed over without a word.
         let mut other = fat_volume(None);
-        let at = other
-            .windows(11)
-            .position(|w| w == b"MANDARIN   ")
-            .unwrap();
+        let at = other.windows(11).position(|w| w == b"MANDARIN   ").unwrap();
         other[at..at + 11].copy_from_slice(b"OTHER      ");
         let mut read = |offset: u64, buffer: &mut [u8]| -> Result<()> {
             buffer.copy_from_slice(&other[offset as usize..offset as usize + buffer.len()]);
