@@ -326,9 +326,27 @@ jobs:
             *) cp target/x86_64-unknown-linux-gnu/release/mandarin "$ARCHIVE/" ;;
           esac
 
+      # Mandarin USB Writer, the window that runs `mandarin create`: a
+      # workspace of its own, beside `mandarin` in the archive.
+      - name: Build mandarin-gui
+        run: |
+          for target in ${{ matrix.targets }}; do
+            cargo build --release --locked --manifest-path crates/mandarin-gui/Cargo.toml \
+              --target-dir target --target "$target"
+          done
+          case "$RUNNER_OS" in
+            Windows) cp target/x86_64-pc-windows-msvc/release/mandarin-gui.exe "$ARCHIVE/" ;;
+            macOS)
+              lipo -create -output "$ARCHIVE/mandarin-gui" \
+                target/aarch64-apple-darwin/release/mandarin-gui target/x86_64-apple-darwin/release/mandarin-gui
+              codesign --force --sign - "$ARCHIVE/mandarin-gui"
+              ;;
+            *) cp target/x86_64-unknown-linux-gnu/release/mandarin-gui "$ARCHIVE/" ;;
+          esac
+
       - name: Check mandarin
         run: |
-          binary="$(ls "$ARCHIVE"/mandarin*)"
+          binary="$(ls "$ARCHIVE"/mandarin "$ARCHIVE"/mandarin.exe 2>/dev/null)"
           expected="mandarin ${{ needs.version.outputs.version }}"
           actual="$("$binary" --version)"
           [[ "$actual" == "$expected" ]] || { echo "::error::$binary --version printed '$actual', not '$expected'"; exit 1; }

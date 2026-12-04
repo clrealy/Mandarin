@@ -8,6 +8,10 @@
 //! GPU stack (`boot::Gpu::SHIPPED`) and `mandarin` the matching firmware
 //! ports (`boot::SHIPPED_CLI_FEATURES`), so the sticks it makes hold the
 //! files those drivers ask for.
+//!
+//! `mandarin-gui`, the window that runs `mandarin create`, builds into the
+//! same folder, where it finds `mandarin`. It is a workspace of its own, so
+//! its toolkit stays out of the root lockfile.
 use crate::tools::{cargo, exec, root};
 use anyhow::Result;
 
@@ -28,8 +32,15 @@ pub fn run() -> Result<()> {
         .env("MANDARIN_EFI", &efi);
     crate::clang::toolset()?.apply(&mut command);
     exec(&mut command)?;
+    let mut gui = cargo();
+    gui.args(["build", "--release", "--locked", "--manifest-path"])
+        .arg(root().join("crates/mandarin-gui/Cargo.toml"))
+        .arg("--target-dir")
+        .arg(root().join("target"));
+    exec(&mut gui)?;
     let release = root().join("target/release");
     println!("{}", release.join("mandarin").display());
+    println!("{}", release.join("mandarin-gui").display());
     println!("{}", efi.display());
     Ok(())
 }

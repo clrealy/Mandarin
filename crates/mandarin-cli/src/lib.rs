@@ -116,10 +116,11 @@ pub fn main() -> ExitCode {
         eprintln!("{text}");
         return ExitCode::from(2);
     }
-    let result = Cli::parse()
-        .request()
-        .unwrap_or_else(|error| error.exit())
-        .run();
+    let cli = Cli::parse();
+    let result = match cli.command {
+        Some(setup::Command::Disks { json }) => setup::list_disks(json),
+        _ => cli.request().unwrap_or_else(|error| error.exit()).run(),
+    };
     let code = match result {
         Ok(()) => ExitCode::SUCCESS,
         // The report named what is due.

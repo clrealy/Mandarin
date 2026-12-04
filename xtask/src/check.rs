@@ -30,8 +30,9 @@ const BOOT: [&str; 2] = ["--manifest-path", BOOT_MANIFEST];
 /// What `cargo fmt --all` of the workspace leaves out, each package alone:
 /// `--all` would follow path dependencies into Mesa's generated crates, absent
 /// until `gpu nvk` runs.
-const FORMATTED_APART: [&str; 3] = [
+const FORMATTED_APART: [&str; 4] = [
     BOOT_MANIFEST,
+    "crates/mandarin-gui/Cargo.toml",
     "crates/mandarin-mesa/Cargo.toml",
     "crates/mandarin-mesa/std/Cargo.toml",
 ];

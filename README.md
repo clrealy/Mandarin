@@ -60,6 +60,13 @@ fewer boards have been checked on real hardware.
    stick.
 4. Boot the PC from the USB stick.
 
+Prefer a window? Put `mandarin-gui` (`mandarin-gui.exe` on Windows) in the
+same folder as `mandarin` and open it: Mandarin USB Writer lists the USB
+sticks, takes the same choices and runs `mandarin create` for you, showing
+its output. On Linux and macOS it asks for your computer password, since
+writing a disk needs `sudo`; on Windows it offers to restart as
+administrator.
+
 ## Update
 
 Download the new `mandarin`, plug the USB stick in and run:
@@ -120,8 +127,9 @@ export PKG_CONFIG_PATH="$PWD/.tools/spirv/lib/pkgconfig"
 cargo xtask dist
 ```
 
-This writes `target/release/mandarin`. The first build fetches and compiles
-Linux, Mesa and LLVM sources and takes a long time.
+This writes `target/release/mandarin` and `target/release/mandarin-gui`. The
+first build fetches and compiles Linux, Mesa and LLVM sources and takes a
+long time.
 
 ## Legal
 

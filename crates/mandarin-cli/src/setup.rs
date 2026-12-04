@@ -58,6 +58,7 @@ mod assets;
 mod bundle;
 mod command;
 mod create;
+mod disks;
 mod doctor;
 mod ecid;
 mod elevation;
@@ -89,6 +90,7 @@ mod wifi;
 mod wizard;
 
 pub(crate) use command::{Command, Global};
+pub(crate) use disks::run as list_disks;
 pub(crate) use elevation::hold_window;
 pub(crate) use installed::NextBoot;
 pub(crate) use prepare::{cache_dir, download_dir, ensure_room};

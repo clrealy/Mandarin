@@ -64,6 +64,14 @@ pub(crate) enum Command {
     /// Back up an install's machine state, or write a backup back.
     #[command(hide = true, subcommand)]
     State(State),
+    /// List the disks `create` may erase, for a front end such as
+    /// mandarin-gui. Changes nothing.
+    #[command(hide = true)]
+    Disks {
+        /// Print JSON.
+        #[arg(long)]
+        json: bool,
+    },
     /// Install an authorized local host-device firmware package
     /// (manifest.json and resources) onto the stick.
     #[command(hide = true)]
@@ -94,6 +102,7 @@ impl Command {
             Self::HostFirmware { directory, stick } => {
                 stick.request(Action::HostFirmwareInstall(directory))
             }
+            Self::Disks { .. } => unreachable!("mandarin disks runs without a request"),
         };
         request.dry_run = global.dry_run;
         request.yes = global.yes;

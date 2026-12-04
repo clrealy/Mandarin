@@ -55,8 +55,14 @@ default-members = [
     "crates/mandarin-runtime",
     "crates/mandarin-tls",
 ]
-# The UEFI application builds for its own target with aborting panics.
-exclude = ["crates/mandarin-boot", "crates/mandarin-mesa", "third_party/smoltcp"]
+# The UEFI application builds for its own target with aborting panics; the
+# GUI keeps its toolkit out of this lockfile.
+exclude = [
+    "crates/mandarin-boot",
+    "crates/mandarin-gui",
+    "crates/mandarin-mesa",
+    "third_party/smoltcp",
+]
 resolver = "2"
 
 [workspace.package]
