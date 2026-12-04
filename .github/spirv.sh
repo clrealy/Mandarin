@@ -5,7 +5,7 @@
 # their pkg-config files under PREFIX/lib/pkgconfig.
 #
 # Usage: spirv.sh PREFIX. Needs git, cmake, ninja, a C++ compiler and LLVM
-# 21's CMake files under /usr/lib/llvm-21.
+# 21's CMake files: under /usr/lib/llvm-21, or where LLVM_DIR names them.
 set -euo pipefail
 
 # Each source is pinned by tag and by the commit the tag named when pinned.
@@ -17,7 +17,7 @@ TRANSLATOR_TAG=v21.1.5
 TRANSLATOR_COMMIT=a76fd0702de564476fb31e8a15f1415f05ad8951
 # SPIRV-LLVM-Translator's spirv-headers-tag.conf at that tag.
 TRANSLATOR_HEADERS=9268f3057354a2cb65991ba5f38b16d81e803692
-LLVM_DIR=/usr/lib/llvm-21/lib/cmake/llvm
+LLVM_DIR="${LLVM_DIR:-/usr/lib/llvm-21/lib/cmake/llvm}"
 
 prefix="${1:?usage: spirv.sh PREFIX}"
 mkdir -p "$prefix"
