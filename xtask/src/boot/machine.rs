@@ -217,7 +217,7 @@ pub(super) fn vfio_functions(function: &str, devices: &Path) -> Result<Vec<Strin
 
 /// The QEMU devices of `functions`, in one multifunction slot of the port.
 ///
-/// No option ROM: Stela drives the card with no firmware help, and a card nothing
+/// No option ROM: Mandarin drives the card with no firmware help, and a card nothing
 /// has posted since it lost power hangs the firmware in the ROM's GOP driver.
 pub(super) fn vfio_devices(functions: &[String]) -> Vec<String> {
     let mut devices = vec![VFIO_PORT.to_owned()];

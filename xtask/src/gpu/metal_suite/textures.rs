@@ -972,7 +972,7 @@ fn samplers() -> Vec<Sampler> {
     // Core Image's icon scaling sets filter 2, which no header names. An M1
     // Pro's bicubic filter hangs its GPU blending mip levels linearly, and
     // through mirrored repeat clamps taps at the edges and returns one
-    // texel past them; Stela mirrors.
+    // texel past them; Mandarin mirrors.
     let mut mixed_bicubic = Sampler::new("bicubic.min", "bicubic", "repeat");
     mixed_bicubic.mag = "nearest";
     out.extend([

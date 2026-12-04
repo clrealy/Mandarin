@@ -15,9 +15,9 @@ index cb7055aee3afc78129e6709c69a153d7f7fcc6d2..01744df15d7914fa20fd9b7c46a0eea6
  #include <linux/delay.h>
  #include <linux/irq_work.h>
  
-+#ifdef CONFIG_STELA
-+#include <stela/linux.h>
-+#include <stela/task.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/linux.h>
++#include <mandarin/task.h>
 +#endif
 +
  #include "workqueue_internal.h"
@@ -27,11 +27,11 @@ index cb7055aee3afc78129e6709c69a153d7f7fcc6d2..01744df15d7914fa20fd9b7c46a0eea6
  	size_t wq_size;
  	int name_len;
  
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	/* The pool mutex and worker cleanup require an original process. */
-+	if (stela_linux_require_current(stela_linux_owner()) ||
-+	    !stela_linux_quiescent()) {
-+		stela_linux_unsupported("workqueue allocation context");
++	if (mandarin_linux_require_current(mandarin_linux_owner()) ||
++	    !mandarin_linux_quiescent()) {
++		mandarin_linux_unsupported("workqueue allocation context");
 +		return NULL;
 +	}
 +#endif

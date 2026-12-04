@@ -565,7 +565,7 @@ mod tests {
                 && !rest.is_empty())
             .then(|| name.to_string())
         };
-        let wire = read("crates/stela-driver-gpu/src/metal/service/wire.rs");
+        let wire = read("crates/mandarin-driver-gpu/src/metal/service/wire.rs");
         let table = wire.split_once("operations! {").unwrap().1;
         let mut codes: Vec<String> = table
             .lines()
@@ -573,7 +573,7 @@ mod tests {
             .filter(|l| l.contains("=>"))
             .filter_map(variant)
             .collect();
-        let commands = read("crates/stela-driver-gpu/src/metal/service/wire/commands.rs");
+        let commands = read("crates/mandarin-driver-gpu/src/metal/service/wire/commands.rs");
         let mut current: Option<&str> = None;
         for line in commands.lines() {
             if let Some(rest) = line
@@ -598,7 +598,7 @@ mod tests {
 
     #[test]
     fn every_driver_operation_has_a_case() {
-        let root = "crates/stela-driver-gpu/tests/metal_suite";
+        let root = "crates/mandarin-driver-gpu/tests/metal_suite";
         let mut text = read(&format!("{root}/runner.m"));
         for entry in fs::read_dir(crate::tools::root().join(root).join("corpus")).unwrap() {
             text.push_str(&fs::read_to_string(entry.unwrap().path()).unwrap());

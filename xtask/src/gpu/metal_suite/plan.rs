@@ -664,12 +664,12 @@ impl Case {
     }
 }
 
-/// The `stela_air__NAME` placeholder functions a corpus source calls for
+/// The `mandarin_air__NAME` placeholder functions a corpus source calls for
 /// AIR builtins no public header declares, which the Mac's build renames
 /// in the library's IR ([`air_name`]).
 pub fn air_placeholders(text: &str) -> Vec<String> {
     let mut names: Vec<String> = text
-        .match_indices("stela_air__")
+        .match_indices("mandarin_air__")
         .map(|(at, _)| {
             let name: String = text[at..]
                 .chars()
@@ -683,10 +683,10 @@ pub fn air_placeholders(text: &str) -> Vec<String> {
     names
 }
 
-/// The AIR builtin a placeholder names: `stela_air__a__b` is `air.a.b`.
+/// The AIR builtin a placeholder names: `mandarin_air__a__b` is `air.a.b`.
 pub fn air_name(placeholder: &str) -> String {
     let rest = placeholder
-        .strip_prefix("stela_air__")
+        .strip_prefix("mandarin_air__")
         .unwrap_or(placeholder);
     format!("air.{}", rest.replace("__", "."))
 }

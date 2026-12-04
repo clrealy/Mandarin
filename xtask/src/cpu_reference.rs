@@ -1,11 +1,11 @@
 //! `cargo xtask cpu-reference`: run the same A64 cases at EL0 on an Apple
-//! silicon Mac and through Stela, and compare their final states.
+//! silicon Mac and through Mandarin, and compare their final states.
 //!
 //! The Mac back end builds `cpu_reference/runner.c` there over ssh and
-//! streams the case records through it. Stela's back end compiles each case
+//! streams the case records through it. Mandarin's back end compiles each case
 //! and runs it through the engine's block runtime. `--record` keeps the
 //! Mac's outcomes as the regression table `cpu_reference/apple-m1-pro.tsv`,
-//! which the xtask tests check Stela against without the Mac.
+//! which the xtask tests check Mandarin against without the Mac.
 use anyhow::{Context, Result, bail, ensure};
 use clap::Args;
 use std::{
@@ -15,29 +15,29 @@ use std::{
 };
 
 mod corpus;
+mod mandarin;
 mod record;
-mod stela;
 
 use record::{Case, Ending, INPUT_BYTES, OUTPUT_BYTES};
 
 const RUNNER: &str = include_str!("cpu_reference/runner.c");
-const REMOTE_DIR: &str = "stela-cpu-reference";
+const REMOTE_DIR: &str = "mandarin-cpu-reference";
 const TABLE: &str = include_str!("cpu_reference/apple-m1-pro.tsv");
 const TABLE_PATH: &str = "xtask/src/cpu_reference/apple-m1-pro.tsv";
 
 /// The runner is an arm64 process, whose PAC keys macOS disables, so PACIA
-/// and AUTIA leave every pointer; Stela runs arm64e processes with keys, so
+/// and AUTIA leave every pointer; Mandarin runs arm64e processes with keys, so
 /// a non-canonical pointer fails authentication.
 const ARM64_KEYS_DISABLED: &str = "arm64 process: keys disabled on the Mac";
-/// Cases where Stela differs from the recorded Mac on purpose, and why.
+/// Cases where Mandarin differs from the recorded Mac on purpose, and why.
 pub(crate) const KNOWN_DIFFERENCES: [(&str, &str); 5] = [
     ("pacia.autia.1", ARM64_KEYS_DISABLED),
     ("pacia.autia.2", ARM64_KEYS_DISABLED),
     ("pacia.autia.3", ARM64_KEYS_DISABLED),
     ("pacia.autia.4", ARM64_KEYS_DISABLED),
-    // FEAT_AFP's FIZ, AH and NEP are M4 and later; Stela's process profile
+    // FEAT_AFP's FIZ, AH and NEP are M4 and later; Mandarin's process profile
     // keeps them. The M1 Pro also keeps AArch32's Len and Stride, RES0
-    // without AArch32, which Stela reads as zero.
+    // without AArch32, which Mandarin reads as zero.
     (
         "fpcr.all",
         "FPCR fields: FEAT_AFP (M4 on) and the M1's Len and Stride",
@@ -53,10 +53,10 @@ fn known_difference(name: &str) -> Option<&'static str> {
 
 #[derive(Args)]
 pub struct CpuReference {
-    /// The Mac to run the cases on, as ssh names it (default: `STELA_MAC`).
+    /// The Mac to run the cases on, as ssh names it (default: `MANDARIN_MAC`).
     #[arg(long)]
     mac: Option<String>,
-    /// Compare Stela with the recorded table instead of running the Mac.
+    /// Compare Mandarin with the recorded table instead of running the Mac.
     #[arg(long, conflicts_with = "record")]
     recorded: bool,
     /// Rewrite the recorded table from this Mac run.
@@ -116,22 +116,22 @@ impl CpuReference {
             }
             (outcomes, "mac")
         };
-        let stela: Vec<String> = stela::run(&cases)?
+        let mandarin: Vec<String> = mandarin::run(&cases)?
             .iter()
             .zip(&cases)
             .map(|(ending, case)| record::outcome(case, ending))
             .collect();
-        let ledger = ledger(&cases, &reference, &stela)?;
+        let ledger = ledger(&cases, &reference, &mandarin)?;
         let differences: Vec<usize> = (0..cases.len())
-            .filter(|&index| reference[index] != stela[index])
+            .filter(|&index| reference[index] != mandarin[index])
             .collect();
         let (known, unknown): (Vec<usize>, Vec<usize>) = differences
             .iter()
             .partition(|&&index| known_difference(&cases[index].name).is_some());
         for &index in unknown.iter().take(40) {
             println!(
-                "{}\n  {source}: {}\n  stela: {}",
-                cases[index].name, reference[index], stela[index]
+                "{}\n  {source}: {}\n  mandarin: {}",
+                cases[index].name, reference[index], mandarin[index]
             );
         }
         for &index in &known {
@@ -148,7 +148,7 @@ impl CpuReference {
         );
         ensure!(
             unknown.is_empty(),
-            "Stela differs from the {source} outcomes"
+            "Mandarin differs from the {source} outcomes"
         );
         Ok(())
     }
@@ -241,18 +241,18 @@ fn write_table(host: &str, cases: &[Case], outcomes: &[String]) -> Result<()> {
     Ok(())
 }
 
-fn ledger(cases: &[Case], reference: &[String], stela: &[String]) -> Result<std::path::PathBuf> {
-    let directory = crate::tools::root().join(".stela/reference/cpu");
+fn ledger(cases: &[Case], reference: &[String], mandarin: &[String]) -> Result<std::path::PathBuf> {
+    let directory = crate::tools::root().join(".mandarin/reference/cpu");
     std::fs::create_dir_all(&directory)?;
     let seconds = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)?
         .as_secs();
     let path = directory.join(format!("{seconds}.tsv"));
-    let mut text = String::from("# case\treference\tstela\n");
+    let mut text = String::from("# case\treference\tmandarin\n");
     for (index, case) in cases.iter().enumerate() {
         text.push_str(&format!(
             "{}\t{}\t{}\n",
-            case.name, reference[index], stela[index]
+            case.name, reference[index], mandarin[index]
         ));
     }
     std::fs::write(&path, text)?;

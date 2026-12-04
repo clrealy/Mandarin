@@ -1,0 +1,51 @@
+[package]
+name = "mandarin-boot-core"
+version.workspace = true
+edition.workspace = true
+license = "GPL-2.0-or-later AND GPL-2.0-only"
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+description = "Firmware-independent logic of mandarin.efi: mandarin.cfg options, ACPI, topology, paging and console decoders"
+
+[features]
+# `_CRS` interrupt routes, decoded by the drivers' ACPI resource types.
+native-acpi = ["mandarin-drivers/native-acpi"]
+
+[dependencies]
+mandarin-driver-base = { path = "../mandarin-driver-base" }
+mandarin-crypto = { path = "../mandarin-crypto" }
+mandarin-drivers = { path = "../mandarin-drivers" }
+serde_json = { version = "1", default-features = false, features = ["alloc"] }
+uefi-raw = "0.17"
+
+# The freestanding crates for mandarin.efi; on the host, as `mandarin setup` and
+# the tests build them.
+[target.'cfg(target_os = "uefi")'.dependencies]
+mandarin-compiler = { path = "../mandarin-compiler", default-features = false }
+mandarin-contracts = { path = "../mandarin-contracts", default-features = false }
+mandarin-formats = { path = "../mandarin-formats", default-features = false }
+mandarin-loader = { path = "../mandarin-loader", default-features = false }
+mandarin-engine = { path = "../mandarin-engine", default-features = false }
+mandarin-soc = { path = "../mandarin-soc", default-features = false }
+mandarin-runtime = { path = "../mandarin-runtime", default-features = false }
+mandarin-soc-data = { path = "../mandarin-soc-data", default-features = false }
+
+[target.'cfg(not(target_os = "uefi"))'.dependencies]
+mandarin-compiler = { path = "../mandarin-compiler" }
+mandarin-contracts = { path = "../mandarin-contracts" }
+mandarin-formats = { path = "../mandarin-formats" }
+mandarin-loader = { path = "../mandarin-loader" }
+mandarin-engine = { path = "../mandarin-engine" }
+mandarin-soc = { path = "../mandarin-soc" }
+mandarin-runtime = { path = "../mandarin-runtime" }
+mandarin-soc-data = { path = "../mandarin-soc-data" }
+
+[dev-dependencies]
+mandarin-driver-base = { path = "../mandarin-driver-base", features = ["test-support"] }
+serde_json.workspace = true
+# An independent SHA-256 the tests check digests against.
+sha2 = { version = "0.10", default-features = false }
+
+[lints]
+workspace = true

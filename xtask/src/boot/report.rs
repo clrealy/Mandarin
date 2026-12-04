@@ -21,7 +21,7 @@ pub(super) struct Outcome {
     pub(super) disks: Vec<disks::Disk>,
     pub(super) attached: Vec<(PathBuf, String)>,
     pub(super) network: network::Check,
-    /// `stela.cfg`.
+    /// `mandarin.cfg`.
     pub(super) options: String,
     pub(super) command_line: Vec<String>,
     /// The launch-time bindings of QEMU, the application and `source.bin`.

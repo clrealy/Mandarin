@@ -735,7 +735,7 @@ index feb2962de8c1f8f4569f8a1f36a7520169411718..76c660e76c881ce88331775b9f580db7
 +		return;
 +	if (!folio_test_clear_dropbehind(folio))
 +		return;
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	/* Native client page tables do not contribute to the Linux mapcount.
 +	 * Keep the folio when an owner may still have a mapping to it. */
 +	if (mapping && mapping_mapped(mapping))

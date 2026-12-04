@@ -1,0 +1,42 @@
+[package]
+name = "mandarin-gui"
+version = "0.5.0"
+edition = "2024"
+license = "GPL-2.0-or-later"
+description = "Mandarin USB Writer: a window that makes the Mandarin USB stick through the mandarin command"
+repository = "https://github.com/clrealy/Mandarin"
+rust-version = "1.99"
+publish = false
+
+# A workspace of its own: the GUI toolkit's dependency tree stays out of the
+# root lockfile, and the shipped `mandarin` and the boot image build without
+# it. It shares no code with `mandarin`: it runs that command.
+[workspace]
+
+[[bin]]
+name = "mandarin-gui"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = [
+    "default_fonts",
+    "glow",
+    "wayland",
+    "x11",
+] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+strip = true
+lto = "thin"

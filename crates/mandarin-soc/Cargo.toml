@@ -1,0 +1,47 @@
+[package]
+name = "mandarin-soc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Register-level models of Apple M2 (T8112) devices"
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+default = ["std"]
+# Fixtures the runtime's restore tests drive the USB session through.
+test-support = []
+native-profile = ["mandarin-contracts/native-profile", "mandarin-engine/native-profile"]
+std = ["mandarin-soc-data/std", "mandarin-engine/std", "mandarin-contracts/std", "mandarin-formats/std", "mandarin-compiler/std"]
+
+[dependencies]
+mandarin-soc-data = { path = "../mandarin-soc-data", default-features = false }
+mandarin-engine = { path = "../mandarin-engine", default-features = false }
+mandarin-contracts = { path = "../mandarin-contracts", default-features = false }
+mandarin-crypto = { path = "../mandarin-crypto" }
+mandarin-formats = { path = "../mandarin-formats", default-features = false }
+mandarin-compiler = { path = "../mandarin-compiler", default-features = false }
+mandarin-drivers = { path = "../mandarin-drivers" }
+# SHA-384 for SEP evidence; SHA-1/SHA-256 and AES are mandarin-crypto's.
+sha2 = { version = "0.10", default-features = false }
+# SEP root derivations and secret lifetime; both work without std.
+hmac = { version = "0.12", default-features = false }
+zeroize = { version = "1.9", default-features = false, features = ["alloc"] }
+# Mandarin-owned SEP system identity keys; constant-time no_std curve arithmetic.
+p256 = { version = "0.13.2", default-features = false, features = ["arithmetic", "ecdsa"] }
+p384 = { version = "0.13", default-features = false, features = ["arithmetic", "ecdsa"] }
+hex = { version = "0.4", default-features = false, features = ["alloc"] }
+
+[dev-dependencies]
+mandarin-soc-data = { path = "../mandarin-soc-data", features = ["test-support"] }
+mandarin-engine = { path = "../mandarin-engine", features = ["test-support"] }
+mandarin-formats = { path = "../mandarin-formats", features = ["test-support"] }
+mandarin-contracts = { path = "../mandarin-contracts", features = ["test-support"] }
+# The drivers' RAM disk, which the USB mass-storage peer tests run on.
+mandarin-drivers = { path = "../mandarin-drivers", features = ["ram-disk"] }
+# An independent AES the cipher models are checked against.
+aes = { version = "0.8", default-features = false }

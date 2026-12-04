@@ -4,9 +4,9 @@
 use super::context::{Ctx, SMALL, info, strings};
 use super::image4;
 use anyhow::{Context as _, Result, anyhow, ensure};
+use mandarin_runtime::restore::route::Route;
 use plist::{Dictionary, Value};
 use std::collections::BTreeSet;
-use stela_runtime::restore::route::Route;
 
 /// Data types restored 26A434 lists in its host compatibility table
 /// (R `0x2457e0..0x2459f8`, `is_host_compatible`).

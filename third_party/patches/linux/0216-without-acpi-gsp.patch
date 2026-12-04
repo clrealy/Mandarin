@@ -20,7 +20,7 @@ index 21a2675868e38e8a42f416d73bc3fcab62507f95..98c18ffbd7fc17ef60b485175d9e00e3
 +#if !(defined(CONFIG_ACPI) && defined(CONFIG_X86))
 +#include <core/pci.h>
 +#include <linux/pci.h>
-+#include <stela/backlight.h>
++#include <mandarin/backlight.h>
 +#endif
 +
  #include "nvrm/disp.h"
@@ -45,7 +45,7 @@ index 21a2675868e38e8a42f416d73bc3fcab62507f95..98c18ffbd7fc17ef60b485175d9e00e3
 +		struct pci_dev *pdev = device->func->pci ? device->func->pci(device)->pdev : NULL;
 +		const u8 *data = NULL;
 +		size_t size = 0;
-+		int found = pdev ? stela_linux_gpu_backlight_data(pci_domain_nr(pdev->bus),
++		int found = pdev ? mandarin_linux_gpu_backlight_data(pci_domain_nr(pdev->bus),
 +								  pdev->bus->number, pdev->devfn,
 +								  &data, &size) : -ENODEV;
 +

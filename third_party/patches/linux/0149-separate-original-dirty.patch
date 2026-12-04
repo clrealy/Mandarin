@@ -214,9 +214,9 @@ index 26ce52aed13e110585954f164e57181e12f74c9f..600e8bba408d32f6d27ff1210a00a829
  #include "internal.h"
  #include "writeback_domain.h"
  
-+#ifdef CONFIG_STELA
-+#include <stela/linux.h>
-+#include <stela/page.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/linux.h>
++#include <mandarin/page.h>
 +#endif
 +
 +#include "writeback_throttle.h"
@@ -253,9 +253,9 @@ index 26ce52aed13e110585954f164e57181e12f74c9f..600e8bba408d32f6d27ff1210a00a829
  {
  	unsigned long x;
  
-+#ifdef CONFIG_STELA
-+	if (stela_linux_available_page_frames(&x))
-+		stela_linux_fatal("writeback free-frame snapshot unavailable");
++#ifdef CONFIG_MANDARIN
++	if (mandarin_linux_available_page_frames(&x))
++		mandarin_linux_fatal("writeback free-frame snapshot unavailable");
 +#else
  	x = global_zone_page_state(NR_FREE_PAGES);
  	/*
@@ -335,15 +335,15 @@ index 26ce52aed13e110585954f164e57181e12f74c9f..600e8bba408d32f6d27ff1210a00a829
   */
  void __init page_writeback_init(void)
  {
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	if (wb_domain_init(&global_wb_domain, GFP_KERNEL))
-+		stela_linux_fatal("writeback domain initialization failed");
++		mandarin_linux_fatal("writeback domain initialization failed");
 +
 +	if (cpuhp_setup_state(CPUHP_AP_ONLINE_DYN, "mm/writeback:online",
 +			      page_writeback_cpu_online, NULL) < 0 ||
 +	    cpuhp_setup_state(CPUHP_MM_WRITEBACK_DEAD, "mm/writeback:dead",
 +			      NULL, page_writeback_cpu_online) < 0)
-+		stela_linux_fatal("writeback CPU state registration failed");
++		mandarin_linux_fatal("writeback CPU state registration failed");
 +#else
  	BUG_ON(wb_domain_init(&global_wb_domain, GFP_KERNEL));
  

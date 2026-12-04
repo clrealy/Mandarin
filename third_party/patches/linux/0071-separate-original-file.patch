@@ -138,9 +138,9 @@ index 0000000000000000000000000000000000000000..c17be024af45dcebf8ba2441cad4e9b5
 +#include <linux/slab.h>
 +#include <linux/swap.h>
 +#include <asm/runtime-const.h>
-+#ifdef CONFIG_STELA
-+#include <stela/linux.h>
-+#include <stela/page.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/linux.h>
++#include <mandarin/page.h>
 +#endif
 +
 +#include "file_table_init.h"
@@ -195,10 +195,10 @@ index 0000000000000000000000000000000000000000..c17be024af45dcebf8ba2441cad4e9b5
 +	unsigned long n;
 +	unsigned long nr_pages = totalram_pages();
 +	unsigned long free_pages;
-+#ifdef CONFIG_STELA
-+	if (stela_linux_available_page_frames(&free_pages) || !nr_pages ||
++#ifdef CONFIG_MANDARIN
++	if (mandarin_linux_available_page_frames(&free_pages) || !nr_pages ||
 +	    free_pages > nr_pages)
-+		stela_linux_fatal("file table free-frame snapshot unavailable");
++		mandarin_linux_fatal("file table free-frame snapshot unavailable");
 +#else
 +	free_pages = nr_free_pages();
 +#endif

@@ -40,7 +40,7 @@ const PYTHON_PACKAGES: [&str; 6] = [
 ];
 const RUST_PACKAGES: [&str; 2] = ["bindgen-cli@0.73.2", "cbindgen@0.29.4"];
 /// The pins an installation was made from, beside it.
-const STAMP: &str = "stela-pins";
+const STAMP: &str = "mandarin-pins";
 /// Where a virtual environment keeps its programs, under `.tools/gpu`.
 pub const GENERATORS: &str = if cfg!(windows) {
     "generators/Scripts"
@@ -111,7 +111,7 @@ pub fn install() -> Result<()> {
     Ok(())
 }
 
-/// `STELA_GPU_PYTHON`, else the first Python 3.10 or newer on PATH, else the
+/// `MANDARIN_GPU_PYTHON`, else the first Python 3.10 or newer on PATH, else the
 /// pinned standalone CPython.
 fn base_python() -> Result<PathBuf> {
     match found_python()? {
@@ -120,7 +120,7 @@ fn base_python() -> Result<PathBuf> {
     }
 }
 
-/// What the preflight says of Python: nothing when `STELA_GPU_PYTHON` or a
+/// What the preflight says of Python: nothing when `MANDARIN_GPU_PYTHON` or a
 /// Python 3.10 or newer is there, or the standalone one can be fetched.
 pub(crate) fn python_problem() -> Option<String> {
     if found_python().ok().flatten().is_some() {
@@ -138,9 +138,9 @@ pub(crate) fn python_problem() -> Option<String> {
     })
 }
 
-/// `STELA_GPU_PYTHON`, else the first Python 3.10 or newer on PATH.
+/// `MANDARIN_GPU_PYTHON`, else the first Python 3.10 or newer on PATH.
 fn found_python() -> Result<Option<PathBuf>> {
-    if let Some(python) = std::env::var_os("STELA_GPU_PYTHON") {
+    if let Some(python) = std::env::var_os("MANDARIN_GPU_PYTHON") {
         return Ok(Some(python.into()));
     }
     for name in [
@@ -184,7 +184,7 @@ fn standalone_python() -> Result<PathBuf> {
         }
     );
     let Some((_, digest)) = STANDALONE.iter().find(|(target, _)| *target == host) else {
-        bail!("install Python 3.{PYTHON_MINOR} or newer, or name one with STELA_GPU_PYTHON");
+        bail!("install Python 3.{PYTHON_MINOR} or newer, or name one with MANDARIN_GPU_PYTHON");
     };
     let name = format!(
         "cpython-{STANDALONE_VERSION}+{STANDALONE_RELEASE}-{host}-install_only_stripped.tar.gz"
@@ -355,7 +355,7 @@ mod tests {
     /// A distribution's Clang that hardens by default, as Arch's turns on
     /// the stack protector, simulated by a configuration file read first:
     /// the build's own flags still leave every object free of the
-    /// protector, whose `__stack_chk_fail` Stela's C library lacks.
+    /// protector, whose `__stack_chk_fail` Mandarin's C library lacks.
     #[test]
     #[ignore = "manual: opt-in"]
     fn explicit_flags_override_a_hardened_default() {

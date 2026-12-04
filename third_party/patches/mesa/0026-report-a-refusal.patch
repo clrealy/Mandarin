@@ -17,7 +17,7 @@ index 6e0dbc41bbbe75892cc1fe3faf2640f1c79f70ba..dfe9225b8829c10b3d8e1e0710d71f34
     }
  
     if (submit->signal_count == 0) {
-+      /* Stela's device ends every submission with a signal, so a refused
++      /* Mandarin's device ends every submission with a signal, so a refused
 +       * submission without one is an earlier part of the same command
 +       * buffer: its next signalling submission names it.
 +       */

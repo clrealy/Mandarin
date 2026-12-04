@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use std::{fs, path::Path};
 
 pub(super) fn verify(
-    stela: &Build,
+    mandarin: &Build,
     probes: &mut Probes,
     evidence: &Path,
     inputs: &[Value],
@@ -22,12 +22,12 @@ pub(super) fn verify(
     let paths = snapshots.iter().map(|(path, _)| *path).collect::<Vec<_>>();
     let apple = paths[0];
     run(
-        stela
-            .command("stela_library_assembly_test")?
+        mandarin
+            .command("mandarin_library_assembly_test")?
             .args(["--archive-pair", apple])
             .args([
-                "stela_threadgroup_static",
-                "stela_threadgroup_dynamic",
+                "mandarin_threadgroup_static",
+                "mandarin_threadgroup_dynamic",
                 "9",
                 "4",
                 "1",
@@ -42,23 +42,23 @@ pub(super) fn verify(
     // maintaining a second bitcode fixture or interpreting the source ourselves.
     let mixed = evidence.join("multiple-threadgroups.bc");
     run(
-        stela
-            .command("stela_threadgroup_nir_test")?
+        mandarin
+            .command("mandarin_threadgroup_nir_test")?
             .arg("--export")
             .arg(&mixed),
         evidence,
         "metal-threadgroup-export",
     )?;
     let mixed = mixed.to_str().context("export path")?;
-    for test in stela.suite("stela-owned-air") {
+    for test in mandarin.suite("mandarin-owned-air") {
         let name = &test.name;
         probes.run(
-            &mut test.command(["--input", apple, "stela_threadgroup_static"]),
+            &mut test.command(["--input", apple, "mandarin_threadgroup_static"]),
             evidence,
             &format!("{name}-static"),
         )?;
         probes.run(
-            &mut test.command(["--shared-refusal", apple, "stela_threadgroup_dynamic"]),
+            &mut test.command(["--shared-refusal", apple, "mandarin_threadgroup_dynamic"]),
             evidence,
             &format!("{name}-dynamic-refusal"),
         )?;
@@ -68,7 +68,7 @@ pub(super) fn verify(
             (
                 "128",
                 apple,
-                "stela_threadgroup_dynamic",
+                "mandarin_threadgroup_dynamic",
                 "32",
                 &["3:128"][..],
                 128,
@@ -76,7 +76,7 @@ pub(super) fn verify(
             (
                 "256",
                 apple,
-                "stela_threadgroup_dynamic",
+                "mandarin_threadgroup_dynamic",
                 "32",
                 &["3:256"],
                 256,
@@ -84,7 +84,7 @@ pub(super) fn verify(
             (
                 "512",
                 apple,
-                "stela_threadgroup_dynamic",
+                "mandarin_threadgroup_dynamic",
                 "32",
                 &["3:512"],
                 512,
@@ -122,8 +122,8 @@ pub(super) fn verify(
     let nv_artifacts = evidence.join("nv-threadgroup-artifacts");
     fs::create_dir(&nv_artifacts)?;
     let report = probes.run(
-        stela
-            .command("stela_nvidia_air_threadgroup_test")?
+        mandarin
+            .command("mandarin_nvidia_air_threadgroup_test")?
             .args(&paths)
             .arg(&nv_artifacts),
         evidence,
@@ -135,7 +135,7 @@ pub(super) fn verify(
         (
             "apple-static",
             0,
-            "stela_threadgroup_static",
+            "mandarin_threadgroup_static",
             "32",
             "128",
             "none",
@@ -143,7 +143,7 @@ pub(super) fn verify(
         (
             "apple-dynamic",
             0,
-            "stela_threadgroup_dynamic",
+            "mandarin_threadgroup_dynamic",
             "32",
             "128",
             "3",
@@ -152,18 +152,20 @@ pub(super) fn verify(
         ("llvm-dynamic", 2, "kernel", "64", "256", "7"),
     ] {
         let report = probes.run(
-            stela.command("stela_intel_air_threadgroup_test")?.args([
-                "--input",
-                paths[index],
-                "--entry",
-                entry,
-                "--workgroup",
-                workgroup,
-                "--shared",
-                shared,
-                "--threadgroup-index",
-                dynamic,
-            ]),
+            mandarin
+                .command("mandarin_intel_air_threadgroup_test")?
+                .args([
+                    "--input",
+                    paths[index],
+                    "--entry",
+                    entry,
+                    "--workgroup",
+                    workgroup,
+                    "--shared",
+                    shared,
+                    "--threadgroup-index",
+                    dynamic,
+                ]),
             evidence,
             &format!("intel-threadgroup-{fixture}"),
         )?;
@@ -171,10 +173,10 @@ pub(super) fn verify(
     }
 
     // The AMD shared-memory probe needs the LLVM backend.
-    if stela.defines("stela_amd_air_threadgroup_test") {
+    if mandarin.defines("mandarin_amd_air_threadgroup_test") {
         probes.run(
-            stela
-                .command("stela_amd_air_threadgroup_test")?
+            mandarin
+                .command("mandarin_amd_air_threadgroup_test")?
                 .args(&paths),
             evidence,
             "amd-threadgroup",

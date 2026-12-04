@@ -19,7 +19,7 @@ index a6dbdbb8e008aacd5b3535559332b762d96955bb..7650027f4d84fe3bc65d3b61c79be281
  
 +#if !(defined(CONFIG_ACPI) && defined(CONFIG_X86))
 +#include <linux/pci.h>
-+#include <stela/backlight.h>
++#include <mandarin/backlight.h>
 +#endif
 +
  static u32
@@ -47,14 +47,14 @@ index a6dbdbb8e008aacd5b3535559332b762d96955bb..7650027f4d84fe3bc65d3b61c79be281
 +	acpi->jtMethodData.status = 0xffff;
 +	acpi->capsMethodData.status = 0xffff;
 +
-+	dod_ret = stela_linux_gpu_acpi_dod(domain, bus, devfn, dod->acpiIdList,
++	dod_ret = mandarin_linux_gpu_acpi_dod(domain, bus, devfn, dod->acpiIdList,
 +					   ARRAY_SIZE(dod->acpiIdList), &count);
 +	if (!dod_ret) {
 +		dod->acpiIdListLen = count * sizeof(dod->acpiIdList[0]);
 +		dod->status = 0;
 +	}
 +
-+	jt_ret = stela_linux_gpu_acpi_caps(domain, bus, devfn, 0, &value);
++	jt_ret = mandarin_linux_gpu_acpi_caps(domain, bus, devfn, 0, &value);
 +	if (!jt_ret) {
 +		acpi->jtMethodData.status = 0;
 +		acpi->jtMethodData.jtCaps = value;
@@ -62,7 +62,7 @@ index a6dbdbb8e008aacd5b3535559332b762d96955bb..7650027f4d84fe3bc65d3b61c79be281
 +		acpi->jtMethodData.bSBIOSCaps = 0;
 +	}
 +
-+	caps_ret = stela_linux_gpu_acpi_caps(domain, bus, devfn, 1, &value);
++	caps_ret = mandarin_linux_gpu_acpi_caps(domain, bus, devfn, 1, &value);
 +	if (!caps_ret) {
 +		acpi->capsMethodData.status = 0;
 +		acpi->capsMethodData.optimusCaps = value;

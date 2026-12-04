@@ -1,7 +1,7 @@
 //! What the host tests of the image's Vulkan drivers share: Mesa built for
 //! this machine with the image's options and a test's own, a test program
 //! linked from the inputs of a driver's link as Mesa links that driver, with
-//! Stela's own units first, and the kernel driver's ioctl table read from
+//! Mandarin's own units first, and the kernel driver's ioctl table read from
 //! its unchanged Linux source. Each driver's test (`anv.rs`, `radv.rs`)
 //! names its driver, its DRM shim, its program and the devices it runs on.
 use super::support::{capture, third_party, tool};

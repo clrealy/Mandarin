@@ -1,21 +1,21 @@
-//! The ARM64e macOS components Stela installs in the guest, built with the
+//! The ARM64e macOS components Mandarin installs in the guest, built with the
 //! host's clang against xnu's open-source headers: no macOS SDK.
 //!
-//! The StelaGPU kext compiles to relocatable objects beside its
-//! `Info.plist` in `target/guest/StelaGPU.kext`, whose final link is against
+//! The MandarinGPU kext compiles to relocatable objects beside its
+//! `Info.plist` in `target/guest/MandarinGPU.kext`, whose final link is against
 //! one boot kernel collection. The Metal plugin links here, into
-//! `target/guest/StelaGPU.bundle`. No released `ld64.lld` links arm64e's
-//! authenticated pointers, so `stela-loader` links both. The kext also
-//! carries Stela.app when a built package is present ([`app`]), and the job
+//! `target/guest/MandarinGPU.bundle`. No released `ld64.lld` links arm64e's
+//! authenticated pointers, so `mandarin-loader` links both. The kext also
+//! carries Mandarin.app when a built package is present ([`app`]), and the job
 //! that tells CoreVideo the guest has no buffer compression ([`compression`]).
 use crate::tools::{self, exec};
 use anyhow::{Context, Result, ensure};
+use mandarin_loader::{aux_kc::TRUSTED_CODE_FILE, trust_cache::CodeHash};
 use std::{
     fs,
     path::{Path, PathBuf},
     process::Command,
 };
-use stela_loader::{aux_kc::TRUSTED_CODE_FILE, trust_cache::CodeHash};
 
 pub mod app;
 pub mod compression;
@@ -27,11 +27,11 @@ const TARGET: &str = "arm64e-apple-macos27.0";
 /// The kext's path buffers, `char path[256]`, NUL included.
 const KERNEL_PATH_BYTES: usize = 256;
 /// Where the kext installs the plugin's files (`install.cpp`'s `kPlugin`).
-const PLUGIN_PATH: &str = "/System/Volumes/Data/Library/GPUBundles/StelaGPU.bundle/";
+const PLUGIN_PATH: &str = "/System/Volumes/Data/Library/GPUBundles/MandarinGPU.bundle/";
 /// What the Metal plugin's `Info.plist` and signature identify it as.
-const BUNDLE_IDENTIFIER: &str = "com.stela.StelaGPU.Metal";
+const BUNDLE_IDENTIFIER: &str = "com.mandarin.MandarinGPU.Metal";
 /// The Metal plugin's executable in its bundle.
-const BUNDLE_EXECUTABLE: &str = "Contents/MacOS/StelaGPU";
+const BUNDLE_EXECUTABLE: &str = "Contents/MacOS/MandarinGPU";
 /// The Metal plugin's slices: Metal loads it into processes of either.
 const BUNDLE_TARGETS: [(&str, &str); 2] = [("arm64", "arm64-apple-macos27.0"), ("arm64e", TARGET)];
 
@@ -42,37 +42,40 @@ pub fn run() -> Result<()> {
     let output = root.join("target/guest");
     let include = output.join("include");
     sdk::generate(&xnu, &include)?;
-    wire::generate(&root.join("crates/stela-driver-gpu/src/metal"), &include)?;
-    let component = root.join("guest/stela-gpu");
+    wire::generate(&root.join("crates/mandarin-driver-gpu/src/metal"), &include)?;
+    let component = root.join("guest/mandarin-gpu");
     let bundle = build_bundle(&component, &output, &include)?;
-    println!("StelaGPU bundle: {}", bundle.display());
-    fs::write(include.join("stela/bundle.h"), bundle_header(&bundle)?)?;
-    fs::write(include.join("stela/app.h"), app_header(root)?)?;
-    fs::write(include.join("stela/compression.h"), compression::header()?)?;
+    println!("MandarinGPU bundle: {}", bundle.display());
+    fs::write(include.join("mandarin/bundle.h"), bundle_header(&bundle)?)?;
+    fs::write(include.join("mandarin/app.h"), app_header(root)?)?;
+    fs::write(
+        include.join("mandarin/compression.h"),
+        compression::header()?,
+    )?;
     let kext = build_kext(&component, &output, &xnu, &include)?;
-    let code = stela_loader::plugin::code_hashes(&fs::read(bundle.join(BUNDLE_EXECUTABLE))?)?;
+    let code = mandarin_loader::plugin::code_hashes(&fs::read(bundle.join(BUNDLE_EXECUTABLE))?)?;
     fs::write(kext.join(TRUSTED_CODE_FILE), code.concat())?;
-    embed_kext(&kext, &code, &output.join("StelaGPU.kext.rs"))?;
-    stela_cli::gpu::Payload::write(&output)?;
-    println!("StelaGPU kext: {}", kext.display());
+    embed_kext(&kext, &code, &output.join("MandarinGPU.kext.rs"))?;
+    mandarin_cli::gpu::Payload::write(&output)?;
+    println!("MandarinGPU kext: {}", kext.display());
     Ok(())
 }
 
-/// `stela/app.h`: the Stela.app package [`app::locate`] finds, or a build
+/// `mandarin/app.h`: the Mandarin.app package [`app::locate`] finds, or a build
 /// without one, which the kext reports at boot.
 fn app_header(root: &Path) -> Result<String> {
     let Some(path) = app::locate(root)? else {
         println!(
-            "Stela.app: no package (set {} or run `cargo xtask app`); the kext installs no app",
+            "Mandarin.app: no package (set {} or run `cargo xtask app`); the kext installs no app",
             app::VARIABLE
         );
         return Ok(app::absent_header());
     };
     let package = app::Package::read(&path)
-        .with_context(|| format!("the Stela.app package {}", path.display()))?;
+        .with_context(|| format!("the Mandarin.app package {}", path.display()))?;
     let (bytes, archived) = package.sizes()?;
     println!(
-        "Stela.app {} ({}): {bytes} bytes, {archived} archived, from {}",
+        "Mandarin.app {} ({}): {bytes} bytes, {archived} archived, from {}",
         package.version,
         package.revision,
         path.display()
@@ -81,12 +84,12 @@ fn app_header(root: &Path) -> Result<String> {
 }
 
 /// Compiles each source of `<component>/bundle` once per slice, under
-/// `<output>/StelaGPU.objects`, and links the slices into
-/// `<output>/StelaGPU.bundle`.
+/// `<output>/MandarinGPU.objects`, and links the slices into
+/// `<output>/MandarinGPU.bundle`.
 fn build_bundle(component: &Path, output: &Path, include: &Path) -> Result<PathBuf> {
     let source = component.join("bundle");
-    let objects = output.join("StelaGPU.objects");
-    let bundle = output.join("StelaGPU.bundle");
+    let objects = output.join("MandarinGPU.objects");
+    let bundle = output.join("MandarinGPU.bundle");
     for directory in [&objects, &bundle] {
         if directory.exists() {
             fs::remove_dir_all(directory)?;
@@ -139,7 +142,7 @@ fn build_bundle(component: &Path, output: &Path, include: &Path) -> Result<PathB
         .iter()
         .map(|slice| slice.iter().map(Vec::as_slice).collect())
         .collect();
-    let executable = stela_loader::plugin::link(BUNDLE_IDENTIFIER, &slices)?;
+    let executable = mandarin_loader::plugin::link(BUNDLE_IDENTIFIER, &slices)?;
     let contents = bundle.join("Contents");
     fs::create_dir_all(contents.join("MacOS"))?;
     fs::copy(source.join("Info.plist"), contents.join("Info.plist"))?;
@@ -196,11 +199,11 @@ fn selector_stub_flags(clang: &Path) -> &'static [&'static str] {
     if accepted { FLAGS } else { &[] }
 }
 
-/// Compiles each source of `<component>/kext` into `<output>/StelaGPU.kext`
+/// Compiles each source of `<component>/kext` into `<output>/MandarinGPU.kext`
 /// beside its `Info.plist`.
 fn build_kext(component: &Path, output: &Path, xnu: &Path, include: &Path) -> Result<PathBuf> {
     let source = component.join("kext");
-    let bundle = output.join("StelaGPU.kext");
+    let bundle = output.join("MandarinGPU.kext");
     if bundle.exists() {
         fs::remove_dir_all(&bundle)?;
     }
@@ -219,8 +222,8 @@ fn build_kext(component: &Path, output: &Path, xnu: &Path, include: &Path) -> Re
         command
             .args(KEXT_FLAGS)
             .arg(format!("--target={TARGET}"))
-            .arg(format!("-DSTELA_KEXT_IDENTIFIER=\"{identifier}\""))
-            .arg(format!("-DSTELA_KEXT_VERSION=\"{version}\""))
+            .arg(format!("-DMANDARIN_KEXT_IDENTIFIER=\"{identifier}\""))
+            .arg(format!("-DMANDARIN_KEXT_VERSION=\"{version}\""))
             .arg("-I")
             .arg(component.join("include"));
         for headers in XNU_HEADERS {
@@ -232,7 +235,7 @@ fn build_kext(component: &Path, output: &Path, xnu: &Path, include: &Path) -> Re
     Ok(bundle)
 }
 
-/// `stela/bundle.h`: the Metal plugin `bundle` as the kext installs it, each
+/// `mandarin/bundle.h`: the Metal plugin `bundle` as the kext installs it, each
 /// regular file's path in the bundle, mode, SHA-256 and bytes, in path order.
 /// Its executable is the code the boot's trust cache lists, so the kext and
 /// the trust cache always name the same plugin.
@@ -279,10 +282,10 @@ fn bundle_header(bundle: &Path) -> Result<String> {
         .collect::<Result<_>>()?;
     files.sort();
     let mut header = String::from(
-        "/* StelaGPU.bundle as `cargo xtask guest` built it, which the kext installs:\n \
+        "/* MandarinGPU.bundle as `cargo xtask guest` built it, which the kext installs:\n \
          * each file's path in the bundle, mode, SHA-256 and bytes. */\n\
          #pragma once\n\
-         struct stela_bundle_file {\n\
+         struct mandarin_bundle_file {\n\
          \tconst char *path;\n\
          \tunsigned mode;\n\
          \tunsigned char sha256[32];\n\
@@ -291,9 +294,9 @@ fn bundle_header(bundle: &Path) -> Result<String> {
          };\n",
     );
     for (index, (_, bytes)) in files.iter().enumerate() {
-        c_bytes(&mut header, &format!("stela_bundle_bytes{index}"), bytes)?;
+        c_bytes(&mut header, &format!("mandarin_bundle_bytes{index}"), bytes)?;
     }
-    header.push_str("static const struct stela_bundle_file stela_bundle_files[] = {\n");
+    header.push_str("static const struct mandarin_bundle_file mandarin_bundle_files[] = {\n");
     for (index, (name, bytes)) in files.iter().enumerate() {
         let mode = if name == BUNDLE_EXECUTABLE {
             0o755
@@ -303,11 +306,11 @@ fn bundle_header(bundle: &Path) -> Result<String> {
         let digest = c_digest(bytes);
         writeln!(
             header,
-            "\t{{\"{name}\", 0{mode:o}, {{{digest}}}, stela_bundle_bytes{index}, sizeof stela_bundle_bytes{index}}},"
+            "\t{{\"{name}\", 0{mode:o}, {{{digest}}}, mandarin_bundle_bytes{index}, sizeof mandarin_bundle_bytes{index}}},"
         )?;
     }
     header.push_str(
-        "};\n#define STELA_BUNDLE_FILES (sizeof stela_bundle_files / sizeof stela_bundle_files[0])\n",
+        "};\n#define MANDARIN_BUNDLE_FILES (sizeof mandarin_bundle_files / sizeof mandarin_bundle_files[0])\n",
     );
     Ok(header)
 }
@@ -335,7 +338,7 @@ fn c_digest(bytes: &[u8]) -> String {
         .collect()
 }
 
-/// Writes the Rust `stela.efi` includes for `kext`'s `INFO` and `OBJECTS`, as
+/// Writes the Rust `mandarin.efi` includes for `kext`'s `INFO` and `OBJECTS`, as
 /// it links them against each boot's own kernel, and `TRUSTED_CODE`, `code`
 /// as that boot's trust cache lists it.
 fn embed_kext(kext: &Path, code: &[CodeHash], source: &Path) -> Result<()> {
@@ -432,11 +435,11 @@ mod tests {
     fn the_identity_comes_from_the_info_plist() {
         let info = r#"<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
-<key>CFBundleIdentifier</key><string>com.stela.Test</string>
+<key>CFBundleIdentifier</key><string>com.mandarin.Test</string>
 <key>CFBundleVersion</key><string>1.2.3</string>
 </dict></plist>"#;
         let identity = identity(info).unwrap();
-        assert_eq!(identity, ("com.stela.Test".into(), "1.2.3".into()));
+        assert_eq!(identity, ("com.mandarin.Test".into(), "1.2.3".into()));
         assert!(super::identity(&info.replace("1.2.3", "1\"2")).is_err());
     }
 
@@ -446,20 +449,20 @@ mod tests {
         let macos = bundle.path().join("Contents/MacOS");
         fs::create_dir_all(&macos).unwrap();
         fs::write(bundle.path().join("Contents/Info.plist"), b"abc").unwrap();
-        fs::write(macos.join("StelaGPU"), [0xff, 1]).unwrap();
+        fs::write(macos.join("MandarinGPU"), [0xff, 1]).unwrap();
         let header = bundle_header(bundle.path()).unwrap();
         // SHA-256("abc") begins ba 78 16 bf.
         assert!(header.contains("\t{\"Contents/Info.plist\", 0644, {186,120,22,191,"));
-        assert!(header.contains("stela_bundle_bytes0[] = {\n\t97,98,99,\n};"));
-        assert!(header.contains("\t{\"Contents/MacOS/StelaGPU\", 0755, {"));
-        assert!(header.contains("stela_bundle_bytes1[] = {\n\t255,1,\n};"));
+        assert!(header.contains("mandarin_bundle_bytes0[] = {\n\t97,98,99,\n};"));
+        assert!(header.contains("\t{\"Contents/MacOS/MandarinGPU\", 0755, {"));
+        assert!(header.contains("mandarin_bundle_bytes1[] = {\n\t255,1,\n};"));
         fs::write(bundle.path().join("Contents/empty"), b"").unwrap();
         assert!(bundle_header(bundle.path()).is_err());
         fs::remove_file(bundle.path().join("Contents/empty")).unwrap();
         let long = "x".repeat(KERNEL_PATH_BYTES - PLUGIN_PATH.len());
         fs::write(bundle.path().join(&long), b"x").unwrap();
         assert!(bundle_header(bundle.path()).is_err());
-        let install = include_str!("../../guest/stela-gpu/kext/install.cpp");
+        let install = include_str!("../../guest/mandarin-gpu/kext/install.cpp");
         assert!(install.contains(&format!("kPlugin[] = \"{PLUGIN_PATH}\";")));
         assert!(install.contains(&format!("char path[{KERNEL_PATH_BYTES}];")));
     }

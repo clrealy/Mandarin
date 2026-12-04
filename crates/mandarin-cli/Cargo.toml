@@ -1,0 +1,92 @@
+[package]
+name = "mandarin-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+# Mandarin's source here is GPL-2.0-or-later. The `mandarin` binary links Apache-2.0
+# crates and no GPL-2.0-only code, so it is distributed as a whole under
+# GPL-3.0-or-later (NOTICE).
+description = "The mandarin command: prepares the USB installer that boots macOS on a PC through Mandarin"
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[[bin]]
+name = "mandarin"
+path = "src/main.rs"
+
+[features]
+# The AMD GPU port's firmware on the sticks `mandarin` makes, for a boot image
+# built with amdgpu (`cargo xtask boot build --amdgpu` or `--radv`). A
+# shipped `mandarin` has it, since a shipped image carries amdgpu with RADV
+# (`SHIPPED_CLI_FEATURES` in xtask/src/boot.rs).
+amdgpu-port = ["mandarin-loader/amdgpu-port"]
+# The Intel GPU port's firmware on the sticks `mandarin` makes, for a boot image
+# built with xe (`cargo xtask boot build --xe` or `--anv`). A shipped
+# `mandarin` has it, since a shipped image carries xe with ANV.
+xe-port = ["mandarin-loader/xe-port"]
+
+[dependencies]
+mandarin-gpu-maintenance.workspace = true
+mandarin-soc-data = { path = "../mandarin-soc-data", default-features = false }
+mandarin-engine = { path = "../mandarin-engine" }
+mandarin-contracts = { path = "../mandarin-contracts" }
+mandarin-formats = { path = "../mandarin-formats", default-features = false }
+anyhow.workspace = true
+clap.workspace = true
+serde = { workspace = true, features = ["std"] }
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+tempfile.workspace = true
+mandarin-drivers.workspace = true
+mandarin-boot-core.workspace = true
+mandarin-soc.workspace = true
+mandarin-runtime.workspace = true
+mandarin-loader.workspace = true
+aes = "0.8"
+base64 = "0.22"
+ctr = "0.9"
+getrandom = "0.2"
+hkdf = "0.12"
+hmac = "0.12"
+hpke ={ version = "0.13", default-features = false, features = ["alloc", "p256"] }
+p256 = { version = "0.13", features = ["pkcs8", "pem"] }
+plist = "1"
+zeroize = "1"
+libc.workspace = true
+sha1 = "0.10"
+crc32fast = "1"
+miniz_oxide = { version = "0.9", default-features = false, features = ["with-alloc"] }
+ruzstd = "0.8"
+zip = { version = "4", default-features = false, features = ["deflate"] }
+cliclack = "0.5"
+indicatif = "0.18"
+console = "0.16"
+
+# HTTPS through the operating system's TLS and trust store on Windows
+# (SChannel) and macOS (Security.framework), and through rustls with the
+# webpki roots elsewhere.
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "native-tls"] }
+
+[target.'cfg(not(any(windows, target_os = "macos")))'.dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+
+# Setup's disk backend on Windows: storage and volume control codes.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Devices_DeviceAndDriverInstallation",
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Console",
+    "Win32_System_IO",
+    "Win32_System_Ioctl",
+    "Win32_System_SystemInformation",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[lints]
+workspace = true

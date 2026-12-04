@@ -16,7 +16,7 @@ index 84d17ab88ef5ccdd892a39cab2e36d1b4ae06cb4..78bc7b20845eb4aad055055aea2354d6
  	 * The new thread inherited kthreadd's priority and CPU mask. Reset
  	 * back to default in case they have been changed.
  	 */
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	BUG_ON(sched_setscheduler_nocheck(current, SCHED_NORMAL, &param));
 +#else
  	sched_setscheduler_nocheck(current, SCHED_NORMAL, &param);

@@ -16,8 +16,8 @@ index 585cade21010e75c011313557fb8d5f8239bbc91..809b3f34a54108c460c4dd33ae9e168e
  #include <linux/mm.h>
  
  #include "rcu.h"
-+#ifdef CONFIG_STELA
-+#include <stela/rcu.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/rcu.h>
 +#endif
  
  /* Global control variables for rcupdate callback mechanism. */
@@ -26,8 +26,8 @@ index 585cade21010e75c011313557fb8d5f8239bbc91..809b3f34a54108c460c4dd33ae9e168e
  
  void rcu_barrier(void)
  {
-+#ifdef CONFIG_STELA
-+	stela_linux_rcu_require_process();
++#ifdef CONFIG_MANDARIN
++	mandarin_linux_rcu_require_process();
 +#endif
  	wait_rcu_gp(call_rcu_hurry);
  }
@@ -36,12 +36,12 @@ index 585cade21010e75c011313557fb8d5f8239bbc91..809b3f34a54108c460c4dd33ae9e168e
  	f = head->func;
  	debug_rcu_head_callback(head);
  	WRITE_ONCE(head->func, (rcu_callback_t)0L);
-+#ifdef CONFIG_STELA
-+	stela_linux_rcu_callback_begin(head);
++#ifdef CONFIG_MANDARIN
++	mandarin_linux_rcu_callback_begin(head);
 +#endif
  	f(head);
-+#ifdef CONFIG_STELA
-+	stela_linux_rcu_callback_end(head);
++#ifdef CONFIG_MANDARIN
++	mandarin_linux_rcu_callback_end(head);
 +#endif
  	rcu_lock_release(&rcu_callback_map);
  	return false;
@@ -50,8 +50,8 @@ index 585cade21010e75c011313557fb8d5f8239bbc91..809b3f34a54108c460c4dd33ae9e168e
   */
  void synchronize_rcu(void)
  {
-+#ifdef CONFIG_STELA
-+	stela_linux_rcu_require_process();
++#ifdef CONFIG_MANDARIN
++	mandarin_linux_rcu_require_process();
 +#endif
  	RCU_LOCKDEP_WARN(lock_is_held(&rcu_bh_lock_map) ||
  			 lock_is_held(&rcu_lock_map) ||
@@ -64,7 +64,7 @@ index 4425d8dce44b467b86fc33562a000bc9f9aea1a1..d1656388495908c553766cc34c093c25
   *	Rewritten. Old one was good in 2.2, but in 2.3 it was immoral. --ANK (990903)
   */
  
-+#ifdef STELA_LINUX_CAPTURE_REGISTRATIONS
++#ifdef MANDARIN_LINUX_CAPTURE_REGISTRATIONS
 +/* The capture preinclude has already installed printk's default format. */
 +#undef pr_fmt
 +#endif
@@ -75,13 +75,13 @@ index 4425d8dce44b467b86fc33562a000bc9f9aea1a1..d1656388495908c553766cc34c093c25
  #include <linux/workqueue.h>
  
  #include <asm/softirq_stack.h>
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +#ifndef KBUILD_MODNAME
 +#define KBUILD_MODNAME "softirq"
 +#endif
-+#include <stela/atomic_callback.h>
-+#include <stela/linux.h>
-+#include <stela/task.h>
++#include <mandarin/atomic_callback.h>
++#include <mandarin/linux.h>
++#include <mandarin/task.h>
 +#endif
  
  #define CREATE_TRACE_POINTS
@@ -90,12 +90,12 @@ index 4425d8dce44b467b86fc33562a000bc9f9aea1a1..d1656388495908c553766cc34c093c25
  
  static void handle_softirqs(bool ksirqd)
  {
-+#ifdef CONFIG_STELA
-+	struct stela_linux_atomic_callback dispatch;
++#ifdef CONFIG_MANDARIN
++	struct mandarin_linux_atomic_callback dispatch;
 +
-+	if (stela_linux_require_current(stela_linux_owner()))
++	if (mandarin_linux_require_current(mandarin_linux_owner()))
 +		__builtin_trap();
-+	stela_linux_atomic_softirq_dispatch_begin(&dispatch);
++	mandarin_linux_atomic_softirq_dispatch_begin(&dispatch);
 +#endif
  	unsigned long end = jiffies + MAX_SOFTIRQ_TIME;
  	unsigned long old_flags = current->flags;
@@ -104,8 +104,8 @@ index 4425d8dce44b467b86fc33562a000bc9f9aea1a1..d1656388495908c553766cc34c093c25
  	lockdep_softirq_end(in_hardirq);
  	softirq_handle_end();
  	current_restore_flags(old_flags, PF_MEMALLOC);
-+#ifdef CONFIG_STELA
-+	stela_linux_atomic_softirq_dispatch_end(&dispatch);
++#ifdef CONFIG_MANDARIN
++	mandarin_linux_atomic_softirq_dispatch_end(&dispatch);
 +#endif
  }
  

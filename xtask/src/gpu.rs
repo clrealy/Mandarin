@@ -1,5 +1,5 @@
 //! Native GPU build tasks. Compiling a core is distinct from linking its
-//! platform port into Stela or executing work on a physical GPU.
+//! platform port into Mandarin or executing work on a physical GPU.
 use anyhow::Result;
 use clap::{Subcommand, ValueEnum};
 use std::path::PathBuf;
@@ -46,7 +46,7 @@ impl AirFpProfile {
 pub enum Command {
     /// Install the pinned build tools under `.tools/gpu`, then check out each
     /// upstream submodule in `third_party/` at its pinned commit, sparsely
-    /// where it has a pattern file, with Stela's patch series.
+    /// where it has a pattern file, with Mandarin's patch series.
     Fetch {
         /// Discard commits and edits in a submodule that were never exported.
         #[arg(long)]
@@ -55,7 +55,7 @@ pub enum Command {
     /// Write each submodule's commits since its pin to its patch series.
     Export,
     /// Build NVIDIA, AMD and Intel shader compiler libraries for this host
-    /// without Vulkan/OpenGL frontends, with Stela's compiler targets, and run
+    /// without Vulkan/OpenGL frontends, with Mandarin's compiler targets, and run
     /// their Meson tests.
     Compilers {
         /// Maximum parallel native compiler processes.
@@ -96,7 +96,7 @@ pub enum Command {
         #[arg(long, num_args = 2, requires = "llvm_library", value_names = ["TRIANGLE", "TEXTURE"])]
         render_inputs: Vec<PathBuf>,
     },
-    /// Compile NVK, NIR and NAK's C for `stela.efi` against Stela's C library,
+    /// Compile NVK, NIR and NAK's C for `mandarin.efi` against Mandarin's C library,
     /// with ANV and BRW when this host has the tools their build runs, and
     /// generate the sources of Mesa's Rust crates.
     Nvk {
@@ -106,8 +106,8 @@ pub enum Command {
     },
     /// Build ANV for this machine with the image's options and run it on an
     /// xe render node with no GPU behind it: device creation, a BRW compute
-    /// pipeline and one submission per platform xe binds, through Stela's
-    /// libdrm stand-in, each xe ioctl checked against Stela's xe.
+    /// pipeline and one submission per platform xe binds, through Mandarin's
+    /// libdrm stand-in, each xe ioctl checked against Mandarin's xe.
     AnvTest {
         /// Maximum parallel native compiler processes.
         #[arg(long, default_value_t = 8, value_parser = clap::value_parser!(u16).range(1..))]
@@ -116,8 +116,8 @@ pub enum Command {
     /// Build RADV for this machine with the image's options and run it on an
     /// amdgpu render node with no GPU behind it: device creation, an ACO
     /// compute pipeline and one submission per device of the test, through
-    /// Stela's libdrm stand-in and libdrm_amdgpu, each amdgpu ioctl checked
-    /// against Stela's amdgpu.
+    /// Mandarin's libdrm stand-in and libdrm_amdgpu, each amdgpu ioctl checked
+    /// against Mandarin's amdgpu.
     RadvTest {
         /// Maximum parallel native compiler processes.
         #[arg(long, default_value_t = 8, value_parser = clap::value_parser!(u16).range(1..))]
@@ -127,7 +127,7 @@ pub enum Command {
     /// prove them on a Mac, carry them to a guest and check its results.
     #[command(subcommand)]
     MetalSuite(metal_suite::Command),
-    /// Compile LLVM and libc++ for `stela.efi`, which `nvk` also does.
+    /// Compile LLVM and libc++ for `mandarin.efi`, which `nvk` also does.
     Llvm {
         /// Maximum parallel native compiler processes.
         #[arg(long, default_value_t = 8, value_parser = clap::value_parser!(u16).range(1..))]
@@ -163,7 +163,7 @@ pub fn run(command: Command) -> Result<()> {
             threadgroup_inputs: &threadgroup_inputs,
             render_inputs: &render_inputs,
         }),
-        // `stela.efi` carries the kext it links against each boot's kernel.
+        // `mandarin.efi` carries the kext it links against each boot's kernel.
         Command::Nvk { jobs } => build_nvk(jobs),
         Command::AnvTest { jobs } => anv::test(jobs),
         Command::RadvTest { jobs } => radv::test(jobs),

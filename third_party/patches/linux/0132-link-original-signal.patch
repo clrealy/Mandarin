@@ -899,8 +899,8 @@ index e581b261d57a24b45f8401f0380b8c6bc6e27cb6..d1715dacd52b06a45cdff66539607914
 +#include <linux/signalfd.h>
 +#include <trace/events/signal.h>
 +
-+#ifdef CONFIG_STELA
-+#include <stela/cache.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/cache.h>
 +#endif
 +
  #include "signal_state.h"
@@ -910,9 +910,9 @@ index e581b261d57a24b45f8401f0380b8c6bc6e27cb6..d1715dacd52b06a45cdff66539607914
  	siginfo_buildtime_checks();
  
  	sigqueue_cachep = KMEM_CACHE(sigqueue, SLAB_PANIC | SLAB_ACCOUNT);
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	/* Signal publication holds siglock and cannot grow a native slab. */
-+	if (!stela_linux_cache_prime(sigqueue_cachep))
++	if (!mandarin_linux_cache_prime(sigqueue_cachep))
 +		panic("cannot prepare signal queue cache");
 +#endif
 +}
@@ -1478,7 +1478,7 @@ index e581b261d57a24b45f8401f0380b8c6bc6e27cb6..d1715dacd52b06a45cdff66539607914
 +	else
 +		override_rlimit = 0;
 +
-+	#ifdef CONFIG_STELA
++	#ifdef CONFIG_MANDARIN
 +	/* Ready slots carry the ordinary allocation policy, with no reserves. */
 +	q = sigqueue_alloc(sig, t, GFP_NOWAIT | __GFP_NOMEMALLOC, override_rlimit);
 +#else
@@ -1625,11 +1625,11 @@ index e581b261d57a24b45f8401f0380b8c6bc6e27cb6..d1715dacd52b06a45cdff66539607914
 +	unsigned long flags;
 +	int ret = -ESRCH;
 +
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	/* Normal callers can replenish the cache before acquiring siglock.
 +	 * Atomic callers keep the original signal queue overflow behavior. */
 +	if (sig && sig != SIGKILL && !(READ_ONCE(p->flags) & PF_KTHREAD))
-+		stela_linux_cache_prime(sigqueue_cachep);
++		mandarin_linux_cache_prime(sigqueue_cachep);
 +#endif
 +	if (lock_task_sighand(p, &flags)) {
 +		ret = send_signal_locked(sig, info, p, type);

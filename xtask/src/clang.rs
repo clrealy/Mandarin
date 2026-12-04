@@ -24,7 +24,7 @@ use std::{
     sync::OnceLock,
 };
 
-/// The Clang majors Stela builds with: libc++ of the pinned LLVM needs 21,
+/// The Clang majors Mandarin builds with: libc++ of the pinned LLVM needs 21,
 /// and 23 is the newest checked.
 pub const SUPPORTED: RangeInclusive<u32> = 21..=23;
 /// The environment variable that names the compiler.
@@ -435,13 +435,13 @@ fn no_compiler(found: &[Found], explicit: bool) -> String {
     };
     if explicit {
         format!(
-            "{VARIABLE} names no supported compiler: {found}. Stela builds with Clang {}: \
+            "{VARIABLE} names no supported compiler: {found}. Mandarin builds with Clang {}: \
              install one and name it with {VARIABLE}, or unset {VARIABLE}",
             range()
         )
     } else {
         format!(
-            "{found}. Stela builds with Clang {}: install one (clang, lld and libclang of the \
+            "{found}. Mandarin builds with Clang {}: install one (clang, lld and libclang of the \
              same LLVM), or name it with {VARIABLE}=/path/to/clang",
             range()
         )

@@ -4,19 +4,19 @@ use super::{
     directory_bytes, disks, fat_image, option_path, preboot::Preboot, usb_serial,
 };
 use anyhow::{Context, Result, ensure};
+use mandarin_cli::efi;
 use std::{
     fs,
     path::{Path, PathBuf},
     process::Command as Process,
 };
-use stela_cli::efi;
 
 /// Where a run keeps what it boots and what it records.
 pub(super) struct Paths {
     pub(super) output: PathBuf,
     /// The boot volume, as a directory.
     pub(super) volume: PathBuf,
-    /// `\EFI\stela\source.bin`: the system-mode guest image, when the run
+    /// `\EFI\mandarin\source.bin`: the system-mode guest image, when the run
     /// has one.
     pub(super) source: PathBuf,
     /// The guest's UART log.
@@ -27,7 +27,7 @@ impl Paths {
     pub(super) fn new(output: PathBuf) -> Self {
         let volume = output.join("volume");
         Self {
-            source: volume.join("EFI/stela/source.bin"),
+            source: volume.join("EFI/mandarin/source.bin"),
             serial: output.join("serial.txt"),
             volume,
             output,
@@ -106,7 +106,7 @@ pub(super) struct VolumeContents<'a> {
     pub(super) options: &'a str,
 }
 
-/// Write the boot volume: the application, `source.bin`, `stela.cfg` and
+/// Write the boot volume: the application, `source.bin`, `mandarin.cfg` and
 /// what the run adds, or only the output directory for a `--usb-image`.
 /// Returns the FAT32 image of a volume too large for QEMU's directory one.
 pub(super) fn write_volume(
@@ -124,30 +124,32 @@ pub(super) fn write_volume(
         fs::create_dir_all(&paths.output)?;
     } else {
         fs::create_dir_all(volume.join("EFI/BOOT"))?;
-        fs::create_dir_all(volume.join("EFI/stela"))?;
+        fs::create_dir_all(volume.join("EFI/mandarin"))?;
         fs::copy(image, volume.join("EFI/BOOT/BOOTX64.EFI"))?;
         if !bytes.is_empty() {
             fs::write(&paths.source, bytes)?;
         }
-        fs::write(volume.join("EFI/stela/stela.cfg"), options)?;
+        fs::write(volume.join("EFI/mandarin/mandarin.cfg"), options)?;
         if let Some(directory) = &arguments.host_firmware {
-            let package =
-                stela_loader::host_firmware::Package::read_for_mount(directory, &fs::read(image)?)?;
-            package.publish(&volume.join(stela_loader::host_firmware::DIRECTORY))?;
+            let package = mandarin_loader::host_firmware::Package::read_for_mount(
+                directory,
+                &fs::read(image)?,
+            )?;
+            package.publish(&volume.join(mandarin_loader::host_firmware::DIRECTORY))?;
         }
         if let Some(bundle) = &arguments.bundle {
-            copy_bundle(bundle, &volume.join("EFI/stela/bundle"))?;
+            copy_bundle(bundle, &volume.join("EFI/mandarin/bundle"))?;
         }
         if let Some(manifest) = &arguments.restore_manifest {
-            fs::copy(manifest, volume.join("EFI/stela/payload.json"))
+            fs::copy(manifest, volume.join("EFI/mandarin/payload.json"))
                 .with_context(|| format!("restore manifest {}", manifest.display()))?;
             // The block hashes the manifest names go beside it, so the
             // restore host needs no scan of the payload.
-            let parsed = stela_formats::payload::PayloadManifest::parse(&fs::read(manifest)?)
+            let parsed = mandarin_formats::payload::PayloadManifest::parse(&fs::read(manifest)?)
                 .map_err(|error| anyhow::anyhow!("{}: {error}", manifest.display()))?;
             if let Some(blocks) = &parsed.block_hashes {
                 let from = manifest.with_file_name(&blocks.file);
-                fs::copy(&from, volume.join("EFI/stela").join(&blocks.file))
+                fs::copy(&from, volume.join("EFI/mandarin").join(&blocks.file))
                     .with_context(|| format!("block hashes {}", from.display()))?;
             }
         }
@@ -243,12 +245,12 @@ pub(super) fn attach_usb_disks(arguments: &Run, command: &mut Process) {
         match arguments.usb_disk_model.unwrap_or(UsbDiskModel::Bot) {
             UsbDiskModel::Bot => {
                 command.arg("-device").arg(format!(
-                    "usb-storage,drive=usbdisk{index},serial=STELAUSBDISK{index},bus=host-usb.0"
+                    "usb-storage,drive=usbdisk{index},serial=MANDARINUSBDISK{index},bus=host-usb.0"
                 ));
             }
             UsbDiskModel::Uas | UsbDiskModel::UasUsb2 => {
                 command.arg("-device").arg(format!(
-                    "usb-uas,id=host-uas{index},serial=STELAUSBDISK{index},bus=host-usb.0"
+                    "usb-uas,id=host-uas{index},serial=MANDARINUSBDISK{index},bus=host-usb.0"
                 ));
                 command.arg("-device").arg(format!(
                     "scsi-hd,drive=usbdisk{index},bus=host-uas{index}.0,scsi-id=0,lun=0"

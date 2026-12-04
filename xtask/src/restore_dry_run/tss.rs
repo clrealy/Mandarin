@@ -9,11 +9,11 @@ use super::{
     image4::{self, Im4m, Property},
 };
 use anyhow::{Result, anyhow, ensure};
-use std::{cell::RefCell, io::Cursor, rc::Rc};
-use stela_runtime::restore::{
+use mandarin_runtime::restore::{
     Result as HostResult,
     tss::{Nonces, Transport},
 };
+use std::{cell::RefCell, io::Cursor, rc::Rc};
 
 /// The nonces the dry run's restore binds its root tickets to.
 pub const NONCES: Nonces = Nonces {

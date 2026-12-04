@@ -9,7 +9,7 @@
 #include "emulate.h"
 
 // Selected by the Rust harness; no implicit generation fallback.
-uint32_t AMX_VER = STELA_AMX_VER;
+uint32_t AMX_VER = MANDARIN_AMX_VER;
 
 #define BATCH 0x41000000ull
 #define RESULTS 0x50000000ull

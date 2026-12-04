@@ -1,5 +1,6 @@
 //! Process and path helpers shared by tasks.
 use anyhow::{Context, Result, bail};
+use mandarin_formats::sha256;
 use serde_json::{Value, json};
 use std::{
     env,
@@ -10,7 +11,6 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
-use stela_formats::sha256;
 
 pub fn root() -> &'static Path {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -27,7 +27,7 @@ pub fn cargo() -> Command {
 
 /// The environment variable the release workflow sets: a build that would
 /// leave out a part the release must hold fails instead.
-pub const RELEASE_VARIABLE: &str = "STELA_RELEASE";
+pub const RELEASE_VARIABLE: &str = "MANDARIN_RELEASE";
 
 /// Whether this build makes a release: [`RELEASE_VARIABLE`] is set and not
 /// empty.
@@ -37,9 +37,9 @@ pub fn release_build() -> bool {
 
 /// The environment variable that names the Apple silicon Mac reference tools
 /// reach over ssh.
-pub const MAC_VARIABLE: &str = "STELA_MAC";
+pub const MAC_VARIABLE: &str = "MANDARIN_MAC";
 
-/// The Mac's ssh name: `given`, else `STELA_MAC`.
+/// The Mac's ssh name: `given`, else `MANDARIN_MAC`.
 pub fn mac_host(given: Option<String>) -> Result<String> {
     given
         .or_else(|| env::var(MAC_VARIABLE).ok())

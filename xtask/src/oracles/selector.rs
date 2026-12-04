@@ -99,13 +99,13 @@ mod tests {
     #[test]
     fn names_every_prerequisite_kind_in_stable_order() {
         let mut entry = fixture(Kind::Oracle);
-        entry.inputs = vec!["STELA_Z_INPUT".into()];
-        entry.values = vec!["STELA_A_VALUE".into()];
-        entry.outputs = vec!["STELA_M_OUTPUT".into()];
+        entry.inputs = vec!["MANDARIN_Z_INPUT".into()];
+        entry.values = vec!["MANDARIN_A_VALUE".into()];
+        entry.outputs = vec!["MANDARIN_M_OUTPUT".into()];
         entry.programs = vec!["/oracle/tool".into()];
         assert_eq!(
             canonical_reason(&entry).unwrap(),
-            "oracle: STELA_A_VALUE, STELA_M_OUTPUT, STELA_Z_INPUT, program:/oracle/tool"
+            "oracle: MANDARIN_A_VALUE, MANDARIN_M_OUTPUT, MANDARIN_Z_INPUT, program:/oracle/tool"
         );
     }
 
@@ -124,7 +124,7 @@ mod tests {
                 format!("oracle: {label}")
             );
         }
-        entry.inputs.push("STELA_INPUT".into());
+        entry.inputs.push("MANDARIN_INPUT".into());
         assert!(canonical_reason(&entry).is_err());
     }
 
@@ -132,7 +132,7 @@ mod tests {
     fn children_and_manual_work_remain_explicit() {
         let mut child = fixture(Kind::Isolation);
         assert_eq!(canonical_reason(&child).unwrap(), "isolation: child");
-        child.inputs.push("STELA_INPUT".into());
+        child.inputs.push("MANDARIN_INPUT".into());
         assert!(canonical_reason(&child).is_err());
         assert_eq!(
             canonical_reason(&fixture(Kind::Manual)).unwrap(),
@@ -143,8 +143,8 @@ mod tests {
     #[test]
     fn repeated_prerequisite_variables_are_rejected() {
         let mut entry = fixture(Kind::Oracle);
-        entry.inputs.push("STELA_INPUT".into());
-        entry.values.push("STELA_INPUT".into());
+        entry.inputs.push("MANDARIN_INPUT".into());
+        entry.values.push("MANDARIN_INPUT".into());
         assert!(crate::oracles::validate(&[entry]).is_err());
     }
 }

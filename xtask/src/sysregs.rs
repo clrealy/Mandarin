@@ -1,5 +1,5 @@
 //! `cargo xtask sysregs --aarchmrs DIR` writes
-//! `crates/stela-engine/src/machine/system/generated.rs`: every AArch64
+//! `crates/mandarin-engine/src/machine/system/generated.rs`: every AArch64
 //! System register and System instruction accessor the Apple CPU profiles
 //! have, from Arm's machine-readable specification (AARCHMRS) and its System
 //! register XML, both release 2026-06. Arm publishes both on
@@ -521,7 +521,7 @@ const NO_AMU_REASON: &str = "no Arm activity monitors (inference, which a hardwa
     of ID_AA64PFR0_EL1.AMU can overturn): AARCHMRS makes FEAT_AMUv1 optional at every \
     version and Apple clang lists it only as an Armv8.4 default, Apple implements its own \
     IMPLEMENTATION DEFINED performance counters, the 26A434 kernelcache accesses no AMU \
-    register, and Stela's ID_AA64PFR0_EL1.AMU already reads 0";
+    register, and Mandarin's ID_AA64PFR0_EL1.AMU already reads 0";
 
 /// AARCHMRS constraints an Apple CPU profile does not meet, as rendered, the
 /// chips it applies to and why. Any other violated constraint is an error.
@@ -638,7 +638,7 @@ fn extract(
 ) -> Result<()> {
     let data = fs::read(archive).with_context(|| format!("cannot read {}", archive.display()))?;
     ensure!(
-        data.len() == bytes && stela_formats::sha256(&data) == sha256,
+        data.len() == bytes && mandarin_formats::sha256(&data) == sha256,
         "{} is not the pinned {RELEASE} download ({uri})",
         archive.display()
     );

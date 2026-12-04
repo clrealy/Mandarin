@@ -1,4 +1,4 @@
-//! Differential testing of Stela's Metal stack against a real Mac.
+//! Differential testing of Mandarin's Metal stack against a real Mac.
 //!
 //! Every case is an assertion in this module's code: what Metal's
 //! specification guarantees a program, to the precision a program could
@@ -8,14 +8,14 @@
 //! take the fastest implementation; a result the specification leaves
 //! undefined has no case. The Mac proves each assertion holds on Apple
 //! hardware: `mac` runs the plan there and `check` holds its results to the
-//! plan, and the same plan, runner and libraries then run in a Stela guest.
+//! plan, and the same plan, runner and libraries then run in a Mandarin guest.
 //!
 //!     cargo xtask gpu metal-suite plan            write DIR/plan
 //!     cargo xtask gpu metal-suite mac             run it on the Mac
 //!     cargo xtask gpu metal-suite check RESULTS   hold a run to the plan
-//!     cargo xtask gpu metal-suite serve           run it in a Stela guest
+//!     cargo xtask gpu metal-suite serve           run it in a Mandarin guest
 //!     cargo xtask gpu metal-suite compare REF RUN compare two runs
-//!     cargo xtask gpu metal-suite offline         compile the AIR with Stela's compiler
+//!     cargo xtask gpu metal-suite offline         compile the AIR with Mandarin's compiler
 //!     cargo xtask gpu metal-suite probe           which functions each MSL version compiles, and the headers' inventory
 //!     cargo xtask gpu metal-suite coverage        what macOS's shaders use that no case does
 use crate::tools;
@@ -54,13 +54,13 @@ mod wire;
 
 /// The runner, the MSL corpus and the probe's availability record.
 fn assets() -> PathBuf {
-    tools::root().join("crates/stela-driver-gpu/tests/metal_suite")
+    tools::root().join("crates/mandarin-driver-gpu/tests/metal_suite")
 }
 
 #[derive(Args, Clone)]
 pub struct Selection {
     /// Working directory for the plan and results.
-    #[arg(long, default_value = ".stela/metal-suite")]
+    #[arg(long, default_value = ".mandarin/metal-suite")]
     out: PathBuf,
     /// Only cases whose names contain this text (repeatable).
     #[arg(long)]
@@ -90,7 +90,7 @@ pub enum Command {
     Probe {
         #[command(flatten)]
         selection: Selection,
-        /// The Mac's ssh name (default: `STELA_MAC`).
+        /// The Mac's ssh name (default: `MANDARIN_MAC`).
         #[arg(long)]
         host: Option<String>,
     },
@@ -99,7 +99,7 @@ pub enum Command {
     Mac {
         #[command(flatten)]
         selection: Selection,
-        /// The Mac's ssh name (default: `STELA_MAC`).
+        /// The Mac's ssh name (default: `MANDARIN_MAC`).
         #[arg(long)]
         host: Option<String>,
     },
@@ -122,7 +122,7 @@ pub enum Command {
         #[arg(long)]
         report: Option<PathBuf>,
     },
-    /// Serve DIR/plan to a Stela guest over its network and receive its
+    /// Serve DIR/plan to a Mandarin guest over its network and receive its
     /// results into DIR/results; prints the guest's commands.
     Serve {
         #[command(flatten)]
@@ -130,8 +130,8 @@ pub enum Command {
         #[arg(long, default_value_t = 8765)]
         port: u16,
     },
-    /// Compile each case's functions from the Mac's AIR with Stela's compiler
-    /// (the stela_metal_corpus tool), recording acceptance and NIR.
+    /// Compile each case's functions from the Mac's AIR with Mandarin's compiler
+    /// (the mandarin_metal_corpus tool), recording acceptance and NIR.
     Offline {
         #[command(flatten)]
         selection: Selection,
@@ -143,7 +143,7 @@ pub enum Command {
     Coverage {
         #[command(flatten)]
         selection: Selection,
-        /// The Mac's ssh name (default: `STELA_MAC`).
+        /// The Mac's ssh name (default: `MANDARIN_MAC`).
         #[arg(long)]
         host: Option<String>,
         /// Copy the system metallibs from the Mac again.
@@ -280,7 +280,7 @@ mod tests {
     #[test]
     fn selection_paths_resolve_under_the_root() {
         let s = Selection {
-            out: ".stela/metal-suite".into(),
+            out: ".mandarin/metal-suite".into(),
             only: vec![],
         };
         assert!(s.out().starts_with(tools::root()));

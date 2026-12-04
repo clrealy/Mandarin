@@ -1,0 +1,25 @@
+[package]
+name = "mandarin-mesa-nak"
+version = "0.0.0"
+edition = "2021"
+publish = false
+license = "MIT"
+
+[lib]
+name = "nak_rs"
+path = "../../../third_party/mesa/src/nouveau/compiler/nak/lib.rs"
+
+[lints.rust]
+warnings = "allow"
+
+[dependencies]
+std = { package = "mandarin-mesa-std", path = "../std" }
+rustc-hash = { package = "mandarin-mesa-rustc-hash", path = "../rustc-hash" }
+bitview = { package = "mandarin-mesa-bitview", path = "../bitview" }
+compiler = { package = "mandarin-mesa-compiler", path = "../compiler" }
+nak_bindings = { package = "mandarin-mesa-nak-bindings", path = "../nak-bindings" }
+nak_ir_proc = { package = "mandarin-mesa-nak-ir-proc", path = "../nak-ir-proc" }
+nak_latencies = { package = "mandarin-mesa-nak-latencies", path = "../nak-latencies" }
+nv_push_rs = { package = "mandarin-mesa-nv-push", path = "../nv-push" }
+nvidia_headers = { package = "mandarin-mesa-nvidia-headers", path = "../nvidia-headers" }
+paste = "1"

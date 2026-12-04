@@ -801,8 +801,8 @@ index 0000000000000000000000000000000000000000..3704c8e4f4e0cf06f1306fa31df2a60f
 +#include <asm/unistd.h>
 +#include <asm/mmu_context.h>
 +
-+#ifdef CONFIG_STELA
-+#include <stela/linux.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/linux.h>
 +#endif
 +
 +#include "exit.h"
@@ -1019,7 +1019,7 @@ index 0000000000000000000000000000000000000000..3704c8e4f4e0cf06f1306fa31df2a60f
 +	struct mm_struct *mm = current->mm;
 +
 +	exit_mm_release(current, mm);
-+#ifndef CONFIG_STELA
++#ifndef CONFIG_MANDARIN
 +	if (!mm)
 +		return;
 +
@@ -1370,9 +1370,9 @@ index 0000000000000000000000000000000000000000..3704c8e4f4e0cf06f1306fa31df2a60f
 +	struct kthread *kthread;
 +	int group_dead;
 +
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	if (!(tsk->flags & PF_KTHREAD) || tsk->mm)
-+		stela_linux_fatal("user task exit needs a native address-space owner");
++		mandarin_linux_fatal("user task exit needs a native address-space owner");
 +#endif
 +
 +	WARN_ON(irqs_disabled());
@@ -1460,7 +1460,7 @@ index 0000000000000000000000000000000000000000..3704c8e4f4e0cf06f1306fa31df2a60f
 +	 */
 +	flush_ptrace_hw_breakpoint(tsk);
 +
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	/* Parent notification samples the original task's current CPU time. */
 +	(void)task_sched_runtime(tsk);
 +#endif

@@ -1,0 +1,20 @@
+[package]
+name = "mandarin-mesa-nil"
+version = "0.0.0"
+edition = "2021"
+publish = false
+license = "MIT"
+
+[lib]
+name = "nil"
+path = "../../../third_party/mesa/src/nouveau/nil/lib.rs"
+
+[lints.rust]
+warnings = "allow"
+
+[dependencies]
+std = { package = "mandarin-mesa-std", path = "../std" }
+bitview = { package = "mandarin-mesa-bitview", path = "../bitview" }
+nil_rs_bindings = { package = "mandarin-mesa-nil-bindings", path = "../nil-bindings" }
+nvidia_headers = { package = "mandarin-mesa-nvidia-headers", path = "../nvidia-headers" }
+paste = "1"

@@ -1,7 +1,7 @@
 //! Native host compiler builds. Device access and Metal are separate ports.
 //!
 //! Meson defines what is built and run: every target in
-//! `gpu/compiler/meson.build` and every test in its suite `stela`; the tests
+//! `gpu/compiler/meson.build` and every test in its suite `mandarin`; the tests
 //! in its other suites also take this task's inputs. Probes report through
 //! typed records (`record.rs`), so this task lists no targets or counts.
 use super::support::{
@@ -117,7 +117,7 @@ fn artifacts(directory: &Path, report: &Report) -> Result<Vec<Value>> {
         .collect()
 }
 
-fn inspect_archive(path: &Path, stela_library: bool) -> Result<Value> {
+fn inspect_archive(path: &Path, mandarin_library: bool) -> Result<Value> {
     let data = fs::read(path)?;
     let archive = ArchiveFile::parse(&*data)?;
     let mut formats = BTreeSet::new();
@@ -159,12 +159,12 @@ fn inspect_archive(path: &Path, stela_library: bool) -> Result<Value> {
         .file_name()
         .and_then(|name| name.to_str())
         .context("archive name")?;
-    // The libraries Stela's Meson definition builds must remain independent
+    // The libraries Mandarin's Meson definition builds must remain independent
     // of Linux device access. Inspect objects rather than only Meson
     // options. Upstream
-    // archives keep device queries Stela never calls; libdrm is headers
+    // archives keep device queries Mandarin never calls; libdrm is headers
     // only, so a live call into it cannot link.
-    if stela_library {
+    if mandarin_library {
         for symbol in &undefined {
             ensure!(
                 !symbol.starts_with("drm") && symbol != "ioctl",
@@ -178,7 +178,7 @@ fn inspect_archive(path: &Path, stela_library: bool) -> Result<Value> {
             "the public Addrlib host build must not import Apple's private compiler helper"
         );
     }
-    if name == "libstela_apple_source.a" {
+    if name == "libmandarin_apple_source.a" {
         for symbol in &undefined {
             ensure!(
                 !["LLVM", "MTL", "IOService", "IOConnect"]
@@ -250,9 +250,9 @@ fn check_input(report: &Report, entry: &str, bytes: u64) -> Result<String> {
 }
 
 /// Compiles each raw AIR input through every probe in suite
-/// `stela-air-input`. All read the same bytes and request the same controls.
+/// `mandarin-air-input`. All read the same bytes and request the same controls.
 fn compile_air_inputs(
-    stela: &Build,
+    mandarin: &Build,
     probes: &mut Probes,
     evidence: &Path,
     inputs: &[Value],
@@ -264,7 +264,7 @@ fn compile_air_inputs(
         let entry = entry.context("raw AIR requires an entry point")?;
         let mut digest = None;
         let mut float_controls = None;
-        for test in stela.suite("stela-air-input") {
+        for test in mandarin.suite("mandarin-air-input") {
             let stage = format!("original-{index}-{}", test.name);
             let mut command = test.command([
                 "--input",
@@ -291,7 +291,10 @@ fn compile_air_inputs(
                 );
             }
         }
-        ensure!(digest.is_some(), "Meson defines no stela-air-input probes");
+        ensure!(
+            digest.is_some(),
+            "Meson defines no mandarin-air-input probes"
+        );
         ensure!(
             tools::binding(Path::new(path))? == input["snapshot"],
             "AIR snapshot changed during compilation"
@@ -327,7 +330,7 @@ fn llvm_development_files(config: &Path, library: &Path) -> Result<Value> {
     }))
 }
 
-/// Binds the build's sources in Stela's tree, which must not have changed
+/// Binds the build's sources in Mandarin's tree, which must not have changed
 /// since `started`.
 fn bind_external(paths: &[PathBuf], started: SystemTime) -> Result<Vec<Value>> {
     paths
@@ -477,7 +480,7 @@ pub fn build(options: BuildOptions<'_>) -> Result<()> {
     // The wraps Meson downloaded, which setup may just have fetched.
     let subprojects = gpu.join("subprojects");
     let wraps = source_binding(&subprojects)?;
-    let stela = Build::load(&build, &gpu.join("compiler/meson.build"))?;
+    let mandarin = Build::load(&build, &gpu.join("compiler/meson.build"))?;
     let mut compile = Command::new(&ninja);
     compile
         .env("PATH", &path)
@@ -485,31 +488,32 @@ pub fn build(options: BuildOptions<'_>) -> Result<()> {
         .arg("-C")
         .arg(&build)
         .arg(format!("-j{jobs}"))
-        .args(stela.outputs());
+        .args(mandarin.outputs());
     run(&mut compile, &evidence, "compile")?;
-    let inputs = stela.inputs(&ninja, &gpu)?;
+    let inputs = mandarin.inputs(&ninja, &gpu)?;
     let external_sources = bind_external(&inputs.external, started)?;
     if metal_input.is_some() {
-        library::check_boundaries(&stela)?;
+        library::check_boundaries(&mandarin)?;
     }
     let mut probes = Probes::default();
-    for test in stela.suite("stela") {
+    for test in mandarin.suite("mandarin") {
         probes.run(&mut test.command::<_, &str>([]), &evidence, &test.name)?;
     }
     compile_air_inputs(
-        &stela,
+        &mandarin,
         &mut probes,
         &evidence,
         &input_snapshots,
         entry,
         fp_profile,
     )?;
-    let render = render::verify(&stela, &mut probes, &evidence, &render_snapshots)?;
-    let threadgroup = threadgroup::verify(&stela, &mut probes, &evidence, &threadgroup_snapshots)?;
+    let render = render::verify(&mandarin, &mut probes, &evidence, &render_snapshots)?;
+    let threadgroup =
+        threadgroup::verify(&mandarin, &mut probes, &evidence, &threadgroup_snapshots)?;
     let libraries = inputs
         .archives
         .iter()
-        .map(|archive| inspect_archive(archive, stela.builds(archive)))
+        .map(|archive| inspect_archive(archive, mandarin.builds(archive)))
         .collect::<Result<Vec<_>>>()?;
     ensure!(
         source_binding(&source)? == hash && source_binding(&subprojects)? == wraps,
@@ -558,7 +562,7 @@ pub fn build(options: BuildOptions<'_>) -> Result<()> {
         .transpose()?;
     let receipt = json!({
         "schema": 3, "stage": "native-host-shader-compiler-build",
-        "stela_platform_port": false, "hardware_executed": false,
+        "mandarin_platform_port": false, "hardware_executed": false,
         "metal_frontend": false,
         "source_tree_sha256": hash,
         "subprojects_sha256": wraps,
@@ -616,7 +620,7 @@ mod tests {
     fn diagnostics_cannot_split_a_structured_probe_record() {
         let evidence = tempfile::tempdir().unwrap();
         let mut command = Command::new("/bin/sh");
-        command.args(["-c", r#"printf '%s' 'STELA_RECORD {"kind":"air_profile","name":"ieee",'; printf 'compiler diagnostic\n' >&2; printf '"fp_profile":0}\n'"#]);
+        command.args(["-c", r#"printf '%s' 'MANDARIN_RECORD {"kind":"air_profile","name":"ieee",'; printf 'compiler diagnostic\n' >&2; printf '"fp_profile":0}\n'"#]);
         let mut probes = Probes::default();
         let report = probes
             .run(&mut command, evidence.path(), "streams")
@@ -638,9 +642,8 @@ mod tests {
             command.args(["-c", &format!("printf '%s\\n' {records}")]);
             command
         };
-        let expect =
-            r#"'STELA_RECORD {"kind":"expect","target":"nvl","outcome":"held","reason":"gen35"}'"#;
-        let held = r#"'STELA_RECORD {"kind":"held","target":"nvl","reason":"gen35"}'"#;
+        let expect = r#"'MANDARIN_RECORD {"kind":"expect","target":"nvl","outcome":"held","reason":"gen35"}'"#;
+        let held = r#"'MANDARIN_RECORD {"kind":"held","target":"nvl","reason":"gen35"}'"#;
         probes
             .run(
                 &mut script(&format!("{expect} {held}")),
@@ -676,7 +679,7 @@ mod tests {
         assert_eq!(fs::read(snapshot).unwrap(), bytes);
         assert_eq!(
             records[0]["snapshot"]["sha256"],
-            stela_formats::sha256(bytes)
+            mandarin_formats::sha256(bytes)
         );
         assert!(
             snapshot_air_inputs(std::slice::from_ref(&input), temp.path(), "air-input").is_err()
@@ -692,7 +695,7 @@ mod tests {
     fn air_evidence_requires_unchanged_input() {
         let record = |origin: &str, entry: &str| {
             Report::parse(&format!(
-                "STELA_RECORD {}\n",
+                "MANDARIN_RECORD {}\n",
                 json!({"kind": "air_input", "origin": origin, "entry": entry,
                        "bytes": 4, "blake3": "0".repeat(64)})
             ))
@@ -714,7 +717,7 @@ mod tests {
                     .iter()
                     .map(|name| {
                         format!(
-                            "STELA_RECORD {}\n",
+                            "MANDARIN_RECORD {}\n",
                             json!({"kind": "artifact", "path": name})
                         )
                     })
