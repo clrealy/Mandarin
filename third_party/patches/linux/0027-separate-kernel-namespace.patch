@@ -103,7 +103,7 @@ index 831f279d174a32c95953189aa7d9d3dd0ff11a38..bbd0d190d09f6a1dc55bbe1e44734628
  #include <linux/proc_ns.h>
  #include <linux/rculist.h>
  #include <linux/vfsdebug.h>
-+#ifndef CONFIG_STELA
++#ifndef CONFIG_MANDARIN
  #include <linux/syscalls.h>
 +#endif
  #include <linux/user_namespace.h>
@@ -113,7 +113,7 @@ index 831f279d174a32c95953189aa7d9d3dd0ff11a38..bbd0d190d09f6a1dc55bbe1e44734628
  		    write_seqlock(&ns_tree_lock),
  		    write_sequnlock(&ns_tree_lock))
  
-+#ifndef CONFIG_STELA
++#ifndef CONFIG_MANDARIN
  DEFINE_LOCK_GUARD_0(ns_tree_locked_reader,
  		    read_seqlock_excl(&ns_tree_lock),
  		    read_sequnlock_excl(&ns_tree_lock))
@@ -127,7 +127,7 @@ index 831f279d174a32c95953189aa7d9d3dd0ff11a38..bbd0d190d09f6a1dc55bbe1e44734628
  
 +/* The native source profile selects the namespace tree and lifetime core.
 + * listns is a userspace syscall and needs the original user-copy boundary. */
-+#ifndef CONFIG_STELA
++#ifndef CONFIG_MANDARIN
  struct klistns {
  	u64 __user *uns_ids;
  	u32 nr_ns_ids;
@@ -135,4 +135,4 @@ index 831f279d174a32c95953189aa7d9d3dd0ff11a38..bbd0d190d09f6a1dc55bbe1e44734628
  
  	return do_listns(&klns);
  }
-+#endif /* !CONFIG_STELA */
++#endif /* !CONFIG_MANDARIN */

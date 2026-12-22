@@ -1,0 +1,38 @@
+[package]
+name = "mandarin-engine"
+version.workspace = true
+edition.workspace = true
+license = "GPL-2.0-or-later AND BSD-3-Clause"
+description = "Execution of translated ARM64 code: code cache, dispatch, guest memory and system state"
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+default = ["std"]
+test-support = []
+native-profile = ["mandarin-contracts/native-profile"]
+std = ["serde/std", "serde_json/std", "mandarin-compiler/std", "mandarin-contracts/std", "mandarin-formats/std", "dep:tempfile", "dep:libc"]
+
+[dependencies]
+serde.workspace = true
+serde_json = { version = "1", default-features = false, features = ["alloc"] }
+tempfile = { workspace = true, optional = true }
+libc = { workspace = true, optional = true }
+hex = { version = "0.4", default-features = false, features = ["alloc"] }
+miniz_oxide = { version = "0.9", default-features = false, features = ["with-alloc"] }
+mandarin-compiler = { path = "../mandarin-compiler", default-features = false }
+mandarin-contracts = { path = "../mandarin-contracts", default-features = false }
+mandarin-crypto = { path = "../mandarin-crypto" }
+mandarin-formats = { path = "../mandarin-formats", default-features = false }
+
+[build-dependencies]
+mandarin-fingerprint = { path = "../mandarin-fingerprint" }
+
+[dev-dependencies]
+anyhow.workspace = true
+mandarin-compiler = { path = "../mandarin-compiler", features = ["test-support"] }
+mandarin-contracts = { path = "../mandarin-contracts", features = ["test-support"] }

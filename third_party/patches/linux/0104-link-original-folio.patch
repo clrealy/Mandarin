@@ -163,7 +163,7 @@ index 9e74600b24d934280df2ec63f975f15b7f48b850..9e572071d014ed0721d5065c87e5136d
 --- a/mm/internal.h
 +++ b/mm/internal.h
 @@ -1769,6 +1769,8 @@ void __meminit __init_page_from_nid(unsigned long pfn, int nid);
- #ifdef CONFIG_STELA
+ #ifdef CONFIG_MANDARIN
  int __init workingset_init(void);
  #endif
 +int __remove_mapping(struct address_space *mapping, struct folio *folio,

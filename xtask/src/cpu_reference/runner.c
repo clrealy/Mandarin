@@ -58,10 +58,10 @@ _Static_assert(sizeof(struct output) == 1064, "output layout");
 _Static_assert(__builtin_offsetof(struct state, v) == 272, "vector offset");
 
 /* Position-independent stubs, copied around each case's words. */
-extern const uint32_t stela_prologue[], stela_prologue_end[];
-extern const uint32_t stela_epilogue[], stela_epilogue_end[];
+extern const uint32_t mandarin_prologue[], mandarin_prologue_end[];
+extern const uint32_t mandarin_epilogue[], mandarin_epilogue_end[];
 __asm__(
-    ".text\n.p2align 2\n.globl _stela_prologue\n_stela_prologue:\n"
+    ".text\n.p2align 2\n.globl _mandarin_prologue\n_mandarin_prologue:\n"
     "sub sp, sp, #0xc0\n"
     "stp x19, x20, [sp, #0x00]\nstp x21, x22, [sp, #0x10]\n"
     "stp x23, x24, [sp, #0x20]\nstp x25, x26, [sp, #0x30]\n"
@@ -85,8 +85,8 @@ __asm__(
     "ldp x19, x20, [x0, #152]\nldp x21, x22, [x0, #168]\nldp x23, x24, [x0, #184]\n"
     "ldp x25, x26, [x0, #200]\nldp x27, x28, [x0, #216]\nldp x29, x30, [x0, #232]\n"
     "ldr x0, [x0]\n"
-    ".globl _stela_prologue_end\n_stela_prologue_end:\n"
-    ".globl _stela_epilogue\n_stela_epilogue:\n"
+    ".globl _mandarin_prologue_end\n_mandarin_prologue_end:\n"
+    ".globl _mandarin_epilogue\n_mandarin_epilogue:\n"
     "str x0, [sp, #-16]!\n"
     "ldr x0, [sp, #0xb0]\n"
     "stp x1, x2, [x0, #8]\nstp x3, x4, [x0, #24]\nstp x5, x6, [x0, #40]\n"
@@ -112,7 +112,7 @@ __asm__(
     "ldp d8, d9, [sp, #0x60]\nldp d10, d11, [sp, #0x70]\n"
     "ldp d12, d13, [sp, #0x80]\nldp d14, d15, [sp, #0x90]\n"
     "add sp, sp, #0xc0\nret\n"
-    ".globl _stela_epilogue_end\n_stela_epilogue_end:\n");
+    ".globl _mandarin_epilogue_end\n_mandarin_epilogue_end:\n");
 
 static sigjmp_buf recovery;
 static volatile sig_atomic_t caught;
@@ -164,8 +164,8 @@ int main(void) {
     int signals[] = {SIGILL, SIGBUS, SIGSEGV, SIGFPE, SIGTRAP};
     for (size_t i = 0; i < sizeof signals / sizeof *signals; i++)
         sigaction(signals[i], &action, NULL);
-    size_t prologue = (size_t)(stela_prologue_end - stela_prologue);
-    size_t epilogue = (size_t)(stela_epilogue_end - stela_epilogue);
+    size_t prologue = (size_t)(mandarin_prologue_end - mandarin_prologue);
+    size_t epilogue = (size_t)(mandarin_epilogue_end - mandarin_epilogue);
     static uint8_t memory[MEMORY] __attribute__((aligned(64)));
     struct input in;
     int status;
@@ -173,9 +173,9 @@ int main(void) {
         if (in.count > WORDS)
             return 3;
         pthread_jit_write_protect_np(0);
-        memcpy(page, stela_prologue, prologue * 4);
+        memcpy(page, mandarin_prologue, prologue * 4);
         memcpy(page + prologue, in.words, in.count * 4);
-        memcpy(page + prologue + in.count, stela_epilogue, epilogue * 4);
+        memcpy(page + prologue + in.count, mandarin_epilogue, epilogue * 4);
         pthread_jit_write_protect_np(1);
         sys_icache_invalidate(page, (prologue + in.count + epilogue) * 4);
         struct output out = {0};

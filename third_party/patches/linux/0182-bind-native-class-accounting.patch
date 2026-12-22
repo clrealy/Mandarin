@@ -16,8 +16,8 @@ index b6cace1d0e3228b2c53c24b0d402ed7286609538..9808e88a377865e912ab547e2972bbc5
  #include "stats.h"
  #include "autogroup.h"
  
-+#ifdef CONFIG_STELA
-+#include <stela/linux.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/linux.h>
 +#endif
 +
  /*
@@ -27,7 +27,7 @@ index b6cace1d0e3228b2c53c24b0d402ed7286609538..9808e88a377865e912ab547e2972bbc5
  	sa->runnable_avg = sa->util_avg;
  }
  
-+#ifndef CONFIG_STELA
++#ifndef CONFIG_MANDARIN
  static inline void account_mm_sched(struct rq *rq, struct task_struct *p, s64 delta_exec);
  
  static s64 update_se(struct rq *rq, struct sched_entity *se)
@@ -35,7 +35,7 @@ index b6cace1d0e3228b2c53c24b0d402ed7286609538..9808e88a377865e912ab547e2972bbc5
  	return delta_exec;
  }
  
-+#endif /* !CONFIG_STELA */
++#endif /* !CONFIG_MANDARIN */
 +
  static void set_next_buddy(struct sched_entity *se);
  
@@ -44,7 +44,7 @@ index b6cace1d0e3228b2c53c24b0d402ed7286609538..9808e88a377865e912ab547e2972bbc5
  
  #else /* CONFIG_SCHED_CACHE */
  
-+#ifndef CONFIG_STELA
++#ifndef CONFIG_MANDARIN
  static inline void account_mm_sched(struct rq *rq, struct task_struct *p,
  				    s64 delta_exec) { }
 +#endif
@@ -55,7 +55,7 @@ index b6cace1d0e3228b2c53c24b0d402ed7286609538..9808e88a377865e912ab547e2972bbc5
  
  #endif /* CONFIG_SCHED_CACHE */
  
-+#ifndef CONFIG_STELA
++#ifndef CONFIG_MANDARIN
  /*
   * Used by other classes to account runtime.
   */
@@ -71,9 +71,9 @@ index b6cace1d0e3228b2c53c24b0d402ed7286609538..9808e88a377865e912ab547e2972bbc5
  	if (unlikely(!curr))
  		return;
  
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	if (unlikely(task_of(curr) != rq->curr))
-+		stela_linux_fatal("fair accounting without the current runqueue entity");
++		mandarin_linux_fatal("fair accounting without the current runqueue entity");
 +	delta_exec = update_curr_common(rq);
 +#else
  	delta_exec = update_se(rq, curr);

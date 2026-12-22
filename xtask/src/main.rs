@@ -18,7 +18,7 @@ mod sysregs;
 mod tools;
 
 #[derive(Parser)]
-#[command(about = "Stela development tasks")]
+#[command(about = "Mandarin development tasks")]
 struct Cli {
     #[command(subcommand)]
     task: Task,
@@ -35,7 +35,7 @@ enum Task {
         #[arg(long)]
         low_memory: bool,
     },
-    /// Build the release `stela` with its matching `stela.efi` embedded.
+    /// Build the release `mandarin` with its matching `mandarin.efi` embedded.
     Dist,
     /// Run ignored oracle tests whose declared inputs are present and write a dated report.
     Oracles(oracles::Oracles),
@@ -45,23 +45,23 @@ enum Task {
     /// Build native GPU components and report their remaining platform imports.
     #[command(subcommand)]
     Gpu(gpu::Command),
-    /// Build the ARM64e components Stela installs in macOS: the StelaGPU
+    /// Build the ARM64e components Mandarin installs in macOS: the MandarinGPU
     /// kext's objects, against `third_party/xnu`, carrying the newest
-    /// Stela.app package (or `STELA_APP`'s) when there is one.
+    /// Mandarin.app package (or `MANDARIN_APP`'s) when there is one.
     Guest,
-    /// Build Stela.app (`guest/stela-app`) on this Mac or, over ssh, on the
-    /// Mac `--mac` or `STELA_MAC` names, into `target/stela-app`, where
+    /// Build Mandarin.app (`guest/mandarin-app`) on this Mac or, over ssh, on the
+    /// Mac `--mac` or `MANDARIN_MAC` names, into `target/mandarin-app`, where
     /// `cargo xtask guest` finds it.
     App {
-        /// The Mac's ssh name (default: `STELA_MAC`).
+        /// The Mac's ssh name (default: `MANDARIN_MAC`).
         #[arg(long)]
         mac: Option<String>,
     },
-    /// Compare Stela's AMX model with the corsix/amx emulator on QEMU.
+    /// Compare Mandarin's AMX model with the corsix/amx emulator on QEMU.
     AmxReference(amx::AmxReference),
     /// Disassemble, size and time the native AMX kernels against the model.
     AmxKernels(amx::kernels::AmxKernels),
-    /// Run A64 cases on an Apple silicon Mac and through Stela, and compare.
+    /// Run A64 cases on an Apple silicon Mac and through Mandarin, and compare.
     CpuReference(cpu_reference::CpuReference),
     /// Drive the whole restore host against the real IPSW, natively, with
     /// every request restored can make, and check each answer.

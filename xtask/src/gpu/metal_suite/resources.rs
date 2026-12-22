@@ -573,10 +573,10 @@ fn heaps_more(plan: &mut Plan, library: &str, rng: &mut Random) {
 }
 
 /// The textures Core Animation placed in heaps it sized by Apple's layout
-/// (Stela's `GPU HEAP FULL` lines): a screen, two half-float layers and two
+/// (Mandarin's `GPU HEAP FULL` lines): a screen, two half-float layers and two
 /// 188x87 half-float masks. A heap sized from the device's own
 /// `heapTextureSizeAndAlign` answers holds them, and one a 16 KiB page
-/// short answers nil for the last, on a Mac and on Stela: a Mac may round a
+/// short answers nil for the last, on a Mac and on Mandarin: a Mac may round a
 /// heap up to whole pages, so one byte short is not enough there. A
 /// second, informational case records each device's answers as (size,
 /// alignment) pairs, expected as a Mac answers them (M-series, read and

@@ -899,8 +899,8 @@ index 0000000000000000000000000000000000000000..686e19d37bfe4707a46ec9b680fb657b
 +#include "filemap_batch.h"
 +#include "pagecache_wait.h"
 +
-+#ifdef CONFIG_STELA
-+#include <stela/linux.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/linux.h>
 +#endif
 +#include <trace/events/filemap.h>
 +
@@ -1121,10 +1121,10 @@ index 0000000000000000000000000000000000000000..686e19d37bfe4707a46ec9b680fb657b
 +
 +static vm_fault_t filemap_fault_recheck_pte_none(struct vm_fault *vmf)
 +{
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	/* Native client faults supply a reserved address, with no Linux PTE. */
 +	if ((vmf->vma->vm_flags & VM_LOCKED) && (vmf->flags & FAULT_FLAG_ORIG_PTE_VALID)) {
-+		stela_linux_unsupported("file fault needs a Linux page table");
++		mandarin_linux_unsupported("file fault needs a Linux page table");
 +		return VM_FAULT_SIGBUS;
 +	}
 +	return 0;
@@ -1355,7 +1355,7 @@ index 0000000000000000000000000000000000000000..686e19d37bfe4707a46ec9b680fb657b
 +}
 +EXPORT_SYMBOL(filemap_fault);
 +
-+#ifndef CONFIG_STELA
++#ifndef CONFIG_MANDARIN
 +static bool filemap_map_pmd(struct vm_fault *vmf, struct folio *folio,
 +		pgoff_t start)
 +{
@@ -1648,7 +1648,7 @@ index 0000000000000000000000000000000000000000..686e19d37bfe4707a46ec9b680fb657b
 +
 +const struct vm_operations_struct generic_file_vm_ops = {
 +	.fault		= filemap_fault,
-+#ifndef CONFIG_STELA
++#ifndef CONFIG_MANDARIN
 +	.map_pages	= filemap_map_pages,
 +#endif
 +	.page_mkwrite	= filemap_page_mkwrite,

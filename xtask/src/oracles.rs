@@ -23,7 +23,7 @@ pub struct Oracles {
     /// Select package/function IDs or source paths containing this text.
     #[arg(long)]
     only: Option<String>,
-    /// JSON report (default: .stela/oracles/<Unix timestamp>/report.json).
+    /// JSON report (default: .mandarin/oracles/<Unix timestamp>/report.json).
     #[arg(long)]
     output: Option<PathBuf>,
     /// Stop an individual test after this many seconds.
@@ -109,7 +109,7 @@ impl Oracles {
         let now = SystemTime::now().duration_since(UNIX_EPOCH)?;
         let started = now.as_secs();
         let output = self.output.clone().unwrap_or_else(|| {
-            tools::root().join(format!(".stela/oracles/{}/report.json", now.as_nanos()))
+            tools::root().join(format!(".mandarin/oracles/{}/report.json", now.as_nanos()))
         });
         let parent = output
             .parent()
@@ -257,7 +257,7 @@ fn validate(entries: &[Entry]) -> Result<()> {
             .chain(&entry.outputs)
             .collect();
         ensure!(
-            variables.iter().all(|name| name.starts_with("STELA_")
+            variables.iter().all(|name| name.starts_with("MANDARIN_")
                 && name.bytes().all(|byte| byte.is_ascii_uppercase()
                     || byte.is_ascii_digit()
                     || byte == b'_')),
@@ -573,7 +573,7 @@ mod tests {
             test: "oracle".into(),
             source: "fixture.rs".into(),
             kind,
-            inputs: vec!["STELA_ORACLE".into()],
+            inputs: vec!["MANDARIN_ORACLE".into()],
             values: Vec::new(),
             outputs: Vec::new(),
             programs: Vec::new(),
@@ -587,7 +587,7 @@ mod tests {
         assert!(
             readiness(&entry(Kind::Oracle), Path::new("."), |_| None)
                 .unwrap_err()
-                .contains("STELA_ORACLE")
+                .contains("MANDARIN_ORACLE")
         );
         assert!(
             readiness(&entry(Kind::Isolation), Path::new("."), |_| panic!(
@@ -620,10 +620,10 @@ mod tests {
         let output = directory.path().join("fresh");
         let mut declared = entry(Kind::Oracle);
         declared.inputs.clear();
-        declared.values = vec!["STELA_VALUE".into()];
-        declared.outputs = vec!["STELA_OUTPUT".into()];
+        declared.values = vec!["MANDARIN_VALUE".into()];
+        declared.outputs = vec!["MANDARIN_OUTPUT".into()];
         let lookup = |name: &str| {
-            Some(if name == "STELA_VALUE" {
+            Some(if name == "MANDARIN_VALUE" {
                 "42".into()
             } else {
                 output.as_os_str().to_owned()
@@ -688,7 +688,8 @@ mod tests {
         let mut observed = BTreeSet::new();
         for file in files.lines() {
             let text = fs::read_to_string(tools::root().join(file)).unwrap();
-            let package = if file.starts_with("xtask/") || file.starts_with("crates/stela-boot/") {
+            let package = if file.starts_with("xtask/") || file.starts_with("crates/mandarin-boot/")
+            {
                 "xtask"
             } else {
                 file.split('/').nth(1).unwrap()
@@ -733,7 +734,7 @@ mod tests {
             serde_json::from_str(include_str!("oracles/manifest.json")).unwrap();
         let boot: Vec<_> = entries
             .iter()
-            .filter(|entry| entry.source.starts_with("crates/stela-boot"))
+            .filter(|entry| entry.source.starts_with("crates/mandarin-boot"))
             .collect();
         assert!(boot.iter().all(|entry| entry.package == "xtask"));
         let metadata = tools::cargo()
@@ -763,12 +764,12 @@ mod tests {
             .iter()
             .find(|entry| entry.test == "native_stream_authentication_benchmark")
             .unwrap();
-        assert_eq!(entry.values, ["STELA_AEA_BENCH_MEMBER"]);
+        assert_eq!(entry.values, ["MANDARIN_AEA_BENCH_MEMBER"]);
         assert!(
             !entry
                 .inputs
                 .iter()
-                .any(|name| name == "STELA_AEA_BENCH_MEMBER")
+                .any(|name| name == "MANDARIN_AEA_BENCH_MEMBER")
         );
         let directory = tempfile::tempdir().unwrap();
         fs::write(directory.path().join("ipsw"), "archive fixture").unwrap();
@@ -776,9 +777,9 @@ mod tests {
         let bindings = readiness(entry, directory.path(), |name| {
             Some(
                 match name {
-                    "STELA_AEA_BENCH_MEMBER" => "nested/member.dmg.aea",
-                    "STELA_AEA_BENCH_IPSW" => "ipsw",
-                    "STELA_AEA_BENCH_INVENTORY" => "inventory",
+                    "MANDARIN_AEA_BENCH_MEMBER" => "nested/member.dmg.aea",
+                    "MANDARIN_AEA_BENCH_IPSW" => "ipsw",
+                    "MANDARIN_AEA_BENCH_INVENTORY" => "inventory",
                     _ => unreachable!(),
                 }
                 .into(),
@@ -788,7 +789,7 @@ mod tests {
         assert!(
             bindings
                 .iter()
-                .any(|binding| binding.variable == "STELA_AEA_BENCH_MEMBER"
+                .any(|binding| binding.variable == "MANDARIN_AEA_BENCH_MEMBER"
                     && matches!(binding.kind, BindingKind::Value))
         );
     }

@@ -11,6 +11,8 @@
 /drivers/gpu/drm/nouveau/
 /drivers/gpu/drm/xe/
 /drivers/gpu/drm/i915/
+# i915's frequency control includes the intel_ips platform driver's interface.
+/drivers/platform/x86/intel_ips.h
 /drivers/gpu/buddy.c
 /drivers/base/auxiliary.c
 /drivers/base/base.h

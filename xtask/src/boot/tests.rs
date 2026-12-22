@@ -132,7 +132,7 @@ fn vfio_gpu_needs_kvm_and_a_full_pci_function() {
 
 #[test]
 fn vfio_gpu_takes_its_whole_slot_bound_to_vfio_pci() {
-    let root = std::env::temp_dir().join(format!("stela-vfio-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("mandarin-vfio-{}", std::process::id()));
     let _ = fs::remove_dir_all(&root);
     let device = |name: &str, driver: &str| {
         let directory = root.join(name);
@@ -381,7 +381,7 @@ fn network_models_select_only_implemented_pci_drivers() {
 fn storage_disks_pair_with_distinct_serials() {
     let file = std::env::current_exe().unwrap();
     let one = storage_disks(std::slice::from_ref(&file), &[]).unwrap();
-    assert_eq!(one, [(file.clone(), "STELAANS".to_owned())]);
+    assert_eq!(one, [(file.clone(), "MNDRNANS".to_owned())]);
     let two = [file.clone(), file.clone()];
     let serials = ["TARGET".to_owned(), "SOURCE".to_owned()];
     assert_eq!(storage_disks(&two, &serials).unwrap()[1].1, "SOURCE");
@@ -447,7 +447,10 @@ fn a_shipped_image_never_takes_the_memory_cap() {
     assert!(!vram_cap(false, true).unwrap());
     assert!(vram_cap(true, false).unwrap());
     let refused = vram_cap(true, true).unwrap_err().to_string();
-    assert!(refused.starts_with("STELA_VRAM_CAP_MIB holds"), "{refused}");
+    assert!(
+        refused.starts_with("MANDARIN_VRAM_CAP_MIB holds"),
+        "{refused}"
+    );
 }
 
 #[test]
@@ -524,26 +527,26 @@ fn a_release_carries_every_vendors_stack_unless_a_flag_names_one() {
 #[test]
 fn the_shipped_cli_features_are_the_firmware_ports_of_the_shipped_drivers() {
     // Each vendor's port in the shipped image has a firmware port in the
-    // `stela` that makes sticks for it.
+    // `mandarin` that makes sticks for it.
     assert_eq!(Gpu::SHIPPED.amd, Port::Vulkan);
     assert_eq!(Gpu::SHIPPED.intel, Port::Vulkan);
     assert_eq!(SHIPPED_CLI_FEATURES, ["amdgpu-port", "xe-port"]);
-    // `stela-cli` declares each of them.
-    let manifest = include_str!("../../../crates/stela-cli/Cargo.toml");
+    // `mandarin-cli` declares each of them.
+    let manifest = include_str!("../../../crates/mandarin-cli/Cargo.toml");
     for feature in SHIPPED_CLI_FEATURES {
         assert!(
             manifest
                 .lines()
                 .any(|line| line.starts_with(&format!("{feature} = "))),
-            "stela-cli declares no {feature} feature"
+            "mandarin-cli declares no {feature} feature"
         );
     }
-    // The release workflow builds `stela` with exactly this list, so a
+    // The release workflow builds `mandarin` with exactly this list, so a
     // released stick holds the files the released image's drivers ask for.
     let workflow = include_str!("../../../.github/workflows/release.yml");
     let passed = format!("--features {}", SHIPPED_CLI_FEATURES.join(","));
     assert!(
         workflow.contains(&passed),
-        "the release workflow does not pass {passed} to stela-cli"
+        "the release workflow does not pass {passed} to mandarin-cli"
     );
 }

@@ -16,8 +16,8 @@ index 6773f3059156abeea5ae51c7b88edc429a86eb3c..d8e75726387f5077174a06476306c110
  #include <linux/futex.h>
  #include <linux/slab.h>
  
-+#ifdef CONFIG_STELA
-+#include <stela/task_bootstrap.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/task_bootstrap.h>
 +#endif
 +
  /*
@@ -27,13 +27,13 @@ index 6773f3059156abeea5ae51c7b88edc429a86eb3c..d8e75726387f5077174a06476306c110
  
  static inline void free_task_struct(struct task_struct *tsk)
  {
-+#ifdef CONFIG_STELA
-+	u64 native_birth_generation = stela_linux_task_free_prepare(tsk);
++#ifdef CONFIG_MANDARIN
++	u64 native_birth_generation = mandarin_linux_task_free_prepare(tsk);
 +#endif
  	kmem_cache_free(task_struct_cachep, tsk);
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	/* The allocation is gone. Report only its saved generation. */
-+	stela_linux_task_source_freed(native_birth_generation);
++	mandarin_linux_task_source_freed(native_birth_generation);
 +#endif
  }
  
@@ -46,8 +46,8 @@ index b526cc2393c760e24b8314ee2d1103fbf9c03654..5792c448c4b698657d462f4964b05dcc
  #include <linux/taskstats_kern.h>
  #include <linux/unwind_deferred.h>
  
-+#ifdef CONFIG_STELA
-+#include <stela/task.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/task.h>
 +#endif
 +
  #include "fork_caches.h"
@@ -57,9 +57,9 @@ index b526cc2393c760e24b8314ee2d1103fbf9c03654..5792c448c4b698657d462f4964b05dcc
  
  void __put_task_struct(struct task_struct *tsk)
  {
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	/* Bare fixture tasks have no original resource graph to release. */
-+	if (stela_linux_task_is_bare(tsk))
++	if (mandarin_linux_task_is_bare(tsk))
 +		__builtin_trap();
 +#endif
  	WARN_ON(!tsk->exit_state);

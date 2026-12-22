@@ -1,5 +1,5 @@
 //! Running the plan on the Mac over ssh, finding which functions each MSL
-//! version compiles, and compiling the AIR offline with Stela's compiler.
+//! version compiles, and compiling the AIR offline with Mandarin's compiler.
 use super::plan::{self, metal_version, version_flags};
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
@@ -11,7 +11,7 @@ use std::{
     process::{Command, Stdio},
 };
 
-const REMOTE_DIR: &str = "stela-metal-suite";
+const REMOTE_DIR: &str = "mandarin-metal-suite";
 const DEVELOPER_DIR: &str = "/Applications/Xcode.app/Contents/Developer";
 
 pub fn run(command: &mut Command) -> Result<()> {
@@ -156,12 +156,12 @@ fn bundle_script(default: Option<&str>) -> Vec<String> {
         format!("mv runner.bin {service}/MacOS/share"),
         format!(
             "cat > {app}/Info.plist <<'PLIST'\n{}\nPLIST",
-            plist("com.stela.metal-suite", "runner", "APPL", "")
+            plist("com.mandarin.metal-suite", "runner", "APPL", "")
         ),
         format!(
             "cat > {service}/Info.plist <<'PLIST'\n{}\nPLIST",
             plist(
-                "com.stela.metal-suite.share",
+                "com.mandarin.metal-suite.share",
                 "share",
                 "XPC!",
                 "<key>XPCService</key><dict><key>ServiceType</key><string>Application</string></dict>"
@@ -398,7 +398,7 @@ pub fn probe(out: &Path, host: &str) -> Result<()> {
     Ok(())
 }
 
-/// Compiles each case's functions with Stela's compiler from the AIR the
+/// Compiles each case's functions with Mandarin's compiler from the AIR the
 /// Mac produced, recording acceptance and NIR in DIR/offline.
 pub fn offline(out: &Path, compiler: &Path, only: &[String]) -> Result<()> {
     let plan = plan::load(&out.join("plan"))?;
@@ -497,7 +497,7 @@ mod tests {
         let script = mac_script(&plan);
         assert!(script.contains("metal -std=metal4.1 -c sources/m.metal -o lib/m.air"));
         assert!(script.contains("runner.m -o runner.bin"));
-        assert!(script.contains("<string>com.stela.metal-suite.share</string>"));
+        assert!(script.contains("<string>com.mandarin.metal-suite.share</string>"));
         assert!(script.contains("exec \"$(dirname \"$0\")/Runner.app/Contents/MacOS/runner\""));
     }
 
@@ -505,19 +505,18 @@ mod tests {
     /// IR with the placeholders' mangled names replaced by AIR's.
     #[test]
     fn mac_script_names_air_builtins_in_ir() {
-        let source =
-            "void stela_air__wait_simdgroup_events(int);\nstela_air__wait_simdgroup_events(1);";
+        let source = "void mandarin_air__wait_simdgroup_events(int);\nmandarin_air__wait_simdgroup_events(1);";
         let names = super::super::plan::air_placeholders(source);
-        assert_eq!(names, ["stela_air__wait_simdgroup_events"]);
+        assert_eq!(names, ["mandarin_air__wait_simdgroup_events"]);
         let plan = json!({"builds": {"b": {"source": "b.metal", "flags": [], "air_names": names}}});
         let script = mac_script(&plan);
         assert!(script.contains("metal  -S -emit-llvm -c sources/b.metal -o lib/b.ll"));
         assert!(script.contains(
-            "sed -e 's/@_Z[0-9]*stela_air__wait_simdgroup_events[A-Za-z0-9_]*/@air.wait_simdgroup_events/g'"
+            "sed -e 's/@_Z[0-9]*mandarin_air__wait_simdgroup_events[A-Za-z0-9_]*/@air.wait_simdgroup_events/g'"
         ));
         assert!(script.contains("metal -c -x ir lib/b.named.ll -o lib/b.air"));
         assert_eq!(
-            super::super::plan::air_name("stela_air__simdgroup_async_copy_2d__p3i8__p1i8"),
+            super::super::plan::air_name("mandarin_air__simdgroup_async_copy_2d__p3i8__p1i8"),
             "air.simdgroup_async_copy_2d.p3i8.p1i8"
         );
     }

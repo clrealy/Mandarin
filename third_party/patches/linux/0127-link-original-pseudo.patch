@@ -508,8 +508,8 @@ index 1de8086785c689415ce13fc33df9acf090294ec0..12b2b487659dfcec1b833a4364cddb84
  #include <linux/wait_bit.h>
  #include <linux/writeback.h>
  
-+#ifdef CONFIG_STELA
-+#include <stela/linux.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/linux.h>
 +#endif
 +
  #include "internal.h"
@@ -538,15 +538,15 @@ index 1de8086785c689415ce13fc33df9acf090294ec0..12b2b487659dfcec1b833a4364cddb84
 +{
 +	const struct super_operations *sop = sb->s_op;
 +
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	/* Native mounts have no backing device or registered writeback domain. */
 +	if (sb->s_bdev || sb->s_bdi != &noop_backing_dev_info)
-+		stela_linux_fatal("shutdown of a VFS superblock with an active backing device");
++		mandarin_linux_fatal("shutdown of a VFS superblock with an active backing device");
 +#endif
 +	if (sb->s_root) {
 +		fsnotify_sb_delete(sb);
 +		shrink_dcache_for_umount(sb);
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +		/*
 +		 * Both inode writeback passes skip noop_backing_dev_info and
 +		 * there is no block device to flush. Keep the filesystem's two
@@ -615,7 +615,7 @@ index 1de8086785c689415ce13fc33df9acf090294ec0..12b2b487659dfcec1b833a4364cddb84
 +	 */
 +	super_wake(sb, SB_DYING);
 +	super_unlock_excl(sb);
-+#ifndef CONFIG_STELA
++#ifndef CONFIG_MANDARIN
 +	if (sb->s_bdi != &noop_backing_dev_info) {
 +		if (sb->s_iflags & SB_I_PERSB_BDI)
 +			bdi_unregister(sb->s_bdi);

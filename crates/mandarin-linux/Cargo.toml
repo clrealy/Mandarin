@@ -1,0 +1,37 @@
+[package]
+name = "mandarin-linux"
+version.workspace = true
+edition.workspace = true
+license = "GPL-2.0-or-later AND GPL-2.0-only AND MIT AND BSD-3-Clause"
+description = "Linux kernel services for running unchanged Linux driver code"
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+links = "mandarin_linux"
+
+[lints]
+workspace = true
+
+[features]
+# Default builds require no external Linux source.
+kernel = ["dep:mandarin-driver-core", "dep:cc", "dep:mandarin-c-build", "mandarin-c-build/linux-registry", "mandarin-driver-base/linux-kernel"]
+
+# Bounded original C execution on the hosted continuation adapter.
+hosted-runtime = ["kernel", "mandarin-driver-base/test-support"]
+# Standalone C suites and original task fixture executables.
+hosted-test-support = ["hosted-runtime"]
+
+[dependencies]
+mandarin-driver-core = { path = "../mandarin-driver-core", optional = true }
+mandarin-driver-base = { path = "../mandarin-driver-base" }
+mandarin-crypto = { path = "../mandarin-crypto" }
+zeroize = { version = "1.9", default-features = false, features = ["alloc"] }
+
+[dev-dependencies]
+libc = "0.2"
+tempfile = "3"
+mandarin-driver-base = { path = "../mandarin-driver-base", features = ["test-support"] }
+
+[build-dependencies]
+cc = { version = "1", optional = true }
+mandarin-c-build = { path = "../mandarin-c-build", optional = true }

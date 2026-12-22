@@ -4,7 +4,7 @@ Date: Sat, 14 Nov 2026 18:41:20 +0000
 Subject: [PATCH] radv: advertise VK_KHR_unified_image_layouts from GFX10.3, as
  GENERAL is valid for every use
 
-Stela's Metal device keeps every image in VK_IMAGE_LAYOUT_GENERAL and
+Mandarin's Metal device keeps every image in VK_IMAGE_LAYOUT_GENERAL and
 requires unifiedImageLayouts. GENERAL is a valid layout for every use on every
 generation; before GFX11 RADV may keep fewer images compressed in it, which
 costs bandwidth, not correctness.
@@ -22,7 +22,7 @@ index f623cb04397dd740b37fee57d33439483718ab48..dbaa1f650569e62788573f57263cd89c
        .KHR_timeline_semaphore = pdev->info.has_timeline_syncobj,
 -      .KHR_unified_image_layouts = pdev->info.gfx_level >= GFX11,
 +      /* GENERAL is valid for every use on every generation; before GFX11 it can
-+       * cost compression, never correctness. Stela's Metal device keeps every
++       * cost compression, never correctness. Mandarin's Metal device keeps every
 +       * image in GENERAL and schedules no layout transitions. */
 +      .KHR_unified_image_layouts = pdev->info.gfx_level >= GFX10_3,
        .KHR_uniform_buffer_standard_layout = true,

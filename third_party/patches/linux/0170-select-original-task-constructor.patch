@@ -461,8 +461,8 @@ index 3c8b4f96506d62ac2ade76d46815c03cb36bdd77..5c414d20aabed9a078ee6f8b5799cfc7
  	spin_lock_irq(&current->sighand->siglock);
  	hlist_del_init(&delayed.node);
  	spin_unlock_irq(&current->sighand->siglock);
-+#ifdef CONFIG_STELA
-+	stela_linux_task_fork_abort(native_birth_generation);
++#ifdef CONFIG_MANDARIN
++	mandarin_linux_task_fork_abort(native_birth_generation);
 +#endif
  	return ERR_PTR(retval);
  }
@@ -602,10 +602,10 @@ index 0000000000000000000000000000000000000000..1911a26257901f8e767548d316addecb
 +
 +#include <trace/events/task.h>
 +
-+#ifdef CONFIG_STELA
-+#include <stela/linux.h>
-+#include <stela/task.h>
-+#include <stela/task_bootstrap.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/linux.h>
++#include <mandarin/task.h>
++#include <mandarin/task_bootstrap.h>
 +
 +#if defined(CONFIG_VMAP_STACK) || THREAD_SIZE < PAGE_SIZE
 +#error "Native task stack admission requires page-backed stacks"
@@ -614,45 +614,45 @@ index 0000000000000000000000000000000000000000..1911a26257901f8e767548d316addecb
 +/* Actual source-owned allocation birth, borrowed only during this original
 + * constructor. Native children retain their own moved C record/native lease;
 + * no pointer to this constructor frame may escape stack_allocate. */
-+struct stela_linux_task_birth {
++struct mandarin_linux_task_birth {
 +	struct list_head node;
 +	struct task_struct *task, *parent;
-+	const struct stela_linux_owner *owner;
++	const struct mandarin_linux_owner *owner;
 +	u64 generation;
 +	bool taken, live;
 +};
 +static LIST_HEAD(native_task_births);
 +static u64 native_task_birth_serial;
 +
-+static void native_task_birth_begin(struct stela_linux_task_birth *birth,
++static void native_task_birth_begin(struct mandarin_linux_task_birth *birth,
 +	struct task_struct *task)
 +{
-+	const struct stela_linux_owner *owner = stela_linux_owner();
-+	if (stela_linux_require_current(owner) || !task || task == current ||
++	const struct mandarin_linux_owner *owner = mandarin_linux_owner();
++	if (mandarin_linux_require_current(owner) || !task || task == current ||
 +		native_task_birth_serial == ~(u64)0)
 +		__builtin_trap();
-+	*birth = (struct stela_linux_task_birth) {
++	*birth = (struct mandarin_linux_task_birth) {
 +		.task = task, .parent = current, .owner = owner,
 +		.generation = ++native_task_birth_serial, .live = true,
 +	};
 +	list_add_tail(&birth->node, &native_task_births);
 +}
-+int stela_linux_task_birth_take(struct stela_linux_task_birth *requested,
++int mandarin_linux_task_birth_take(struct mandarin_linux_task_birth *requested,
 +	struct task_struct **task, u64 *generation)
 +{
-+	int error = stela_linux_require_current(stela_linux_owner());
++	int error = mandarin_linux_require_current(mandarin_linux_owner());
 +	if (error)
 +		return error;
 +	if (!requested || !task || !generation)
 +		return -EINVAL;
-+	struct stela_linux_task_birth *birth;
++	struct mandarin_linux_task_birth *birth;
 +	list_for_each_entry(birth, &native_task_births, node) {
 +		/* Compare against genuine live factory tokens BEFORE dereference of
 +		 * caller storage. The token is synchronous and never retained. */
 +		if (birth != requested)
 +			continue;
 +		if (!birth->live || birth->taken || birth->parent != current ||
-+			birth->owner != stela_linux_owner())
++			birth->owner != mandarin_linux_owner())
 +			return -EPERM;
 +		birth->taken = true;
 +		*task = birth->task;
@@ -661,7 +661,7 @@ index 0000000000000000000000000000000000000000..1911a26257901f8e767548d316addecb
 +	}
 +	return -ESTALE;
 +}
-+static void native_task_birth_end(struct stela_linux_task_birth *birth)
++static void native_task_birth_end(struct mandarin_linux_task_birth *birth)
 +{
 +	if (!birth->live)
 +		return;
@@ -880,8 +880,8 @@ index 0000000000000000000000000000000000000000..1911a26257901f8e767548d316addecb
 + */
 +#if THREAD_SIZE >= PAGE_SIZE
 +
-+#ifdef CONFIG_STELA
-+static int native_task_stack_allocate(struct stela_linux_task_birth *birth, int node)
++#ifdef CONFIG_MANDARIN
++static int native_task_stack_allocate(struct mandarin_linux_task_birth *birth, int node)
 +{
 +	struct task_struct *tsk = birth->task;
 +	bool unexposed = false;
@@ -889,11 +889,11 @@ index 0000000000000000000000000000000000000000..1911a26257901f8e767548d316addecb
 +	/* The copied parent stack does not belong to this child. The native
 +	 * producer installs the child's prepared stack and its page lease. */
 +	tsk->stack = NULL;
-+	int error = stela_linux_task_stack_allocate(birth, node, &unexposed);
++	int error = mandarin_linux_task_stack_allocate(birth, node, &unexposed);
 +
 +	if ((error && (!unexposed || tsk->stack)) ||
 +	    (!error && (!tsk->stack || !birth->taken)))
-+		stela_linux_fatal("uncertain original task stack ownership");
++		mandarin_linux_fatal("uncertain original task stack ownership");
 +	return error;
 +}
 +#else
@@ -972,8 +972,8 @@ index 0000000000000000000000000000000000000000..1911a26257901f8e767548d316addecb
 +{
 +	struct task_struct *tsk;
 +	int err;
-+#ifdef CONFIG_STELA
-+	struct stela_linux_task_birth birth = {};
++#ifdef CONFIG_MANDARIN
++	struct mandarin_linux_task_birth birth = {};
 +#endif
 +
 +	*source_birth_generation = 0;
@@ -987,7 +987,7 @@ index 0000000000000000000000000000000000000000..1911a26257901f8e767548d316addecb
 +	if (err)
 +		goto free_tsk;
 +
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	/* Actual successful allocator/arch-copy ownership, not supplied ranges,
 +	 * labels or a caller task pointer. The token dies before this ctor exits. */
 +	native_task_birth_begin(&birth, tsk);
@@ -1082,7 +1082,7 @@ index 0000000000000000000000000000000000000000..1911a26257901f8e767548d316addecb
 +	RCU_INIT_POINTER(tsk->bpf_storage, NULL);
 +	tsk->bpf_ctx = NULL;
 +#endif
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	*source_birth_generation = birth.generation;
 +	native_task_birth_end(&birth);
 +#endif
@@ -1092,13 +1092,13 @@ index 0000000000000000000000000000000000000000..1911a26257901f8e767548d316addecb
 +	exit_task_stack_account(tsk);
 +	free_thread_stack(tsk);
 +free_tsk:
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	native_task_birth_end(&birth);
 +#endif
 +	free_task_struct(tsk);
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	/* Join by saved identity after the original object is gone. */
-+	stela_linux_task_fork_abort(birth.generation);
++	mandarin_linux_task_fork_abort(birth.generation);
 +#endif
 +	return NULL;
 +}

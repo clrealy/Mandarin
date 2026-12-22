@@ -1,8 +1,8 @@
 //! Upstream sources: the git submodules in `third_party/`, each at the
 //! commit its gitlink pins. `fetch` checks each one out shallowly, limited to
 //! the patterns in `third_party/<name>.sparse` where that file exists, and
-//! applies Stela's series from `third_party/patches/<name>/` as commits on
-//! the local branch `stela`. `export` writes a submodule's commits since its
+//! applies Mandarin's series from `third_party/patches/<name>/` as commits on
+//! the local branch `mandarin`. `export` writes a submodule's commits since its
 //! pin back to that series, each file keeping its short name while its
 //! commit's subject stays the same. A commit the series already holds keeps
 //! its file byte for byte, whoever wrote it and in whatever form, so `fetch`
@@ -24,18 +24,18 @@ use std::{
 
 /// The series applied last and the commit it produced, in the submodule's
 /// git directory.
-const STATE: &str = "stela-series";
+const STATE: &str = "mandarin-series";
 
 /// The committer of the series commits `checkout` applies.
-const COMMITTER_EMAIL: &str = "stela@localhost";
+const COMMITTER_EMAIL: &str = "mandarin@localhost";
 
 /// How `checkout` applies the series: each commit by its patch's author and
-/// date, committed by Stela ([`COMMITTER_EMAIL`]) at that date.
+/// date, committed by Mandarin ([`COMMITTER_EMAIL`]) at that date.
 const AM: [&str; 8] = [
     "-c",
-    "user.name=Stela",
+    "user.name=Mandarin",
     "-c",
-    "user.email=stela@localhost",
+    "user.email=mandarin@localhost",
     "am",
     "-q",
     "--3way",
@@ -175,7 +175,7 @@ impl Submodule {
         )?;
         ensure!(
             committer.trim() != COMMITTER_EMAIL,
-            "{} pins {}, a local commit of Stela's patch series; restore its upstream pin \
+            "{} pins {}, a local commit of Mandarin's patch series; restore its upstream pin \
              with `git update-index --cacheinfo 160000,<pin>,{}`",
             self.path,
             self.pin,
@@ -313,7 +313,7 @@ fn checkout(submodule: &Submodule) -> Result<()> {
     exec(
         submodule
             .git()
-            .args(["checkout", "-q", "-f", "-B", "stela", &submodule.pin]),
+            .args(["checkout", "-q", "-f", "-B", "mandarin", &submodule.pin]),
     )?;
     let patches = submodule.patches()?;
     if !patches.is_empty() {
@@ -329,7 +329,7 @@ fn checkout(submodule: &Submodule) -> Result<()> {
 }
 
 /// Installs the pinned tools, then checks out every submodule at its pin with
-/// Stela's series.
+/// Mandarin's series.
 pub fn fetch(force: bool) -> Result<()> {
     super::toolchain::install()?;
     for submodule in submodules()? {
@@ -727,9 +727,9 @@ mod tests {
         assert!(!submodule.checked_out().unwrap());
         exec(submodule.git().args([
             "-c",
-            "user.name=Stela",
+            "user.name=Mandarin",
             "-c",
-            "user.email=stela@localhost",
+            "user.email=mandarin@localhost",
             "commit",
             "-q",
             "--allow-empty",
@@ -742,7 +742,7 @@ mod tests {
 
     #[test]
     fn exported_headers_carry_the_configured_identity_in_utc() -> Result<()> {
-        let identity = "Stela Author <author@example.com>";
+        let identity = "Mandarin Author <author@example.com>";
         let patch = "From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001\n\
                      From: Someone Else <someone@example.org>\n\
                      Date: Tue, 4 Nov 2025 21:16:44 -0500\n\
@@ -752,7 +752,7 @@ mod tests {
         assert_eq!(
             publish_header(patch, identity)?,
             "From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001\n\
-             From: Stela Author <author@example.com>\n\
+             From: Mandarin Author <author@example.com>\n\
              Date: Wed, 5 Nov 2025 02:16:44 +0000\n\
              Subject: [PATCH] nouveau: name each GSP\n\n\
              From: a body line\nDate: a body line\n---\n \
@@ -859,7 +859,7 @@ mod tests {
         let again = formatted(directory, &pin)?;
         assert_ne!(again, sent, "the forms differ");
         let subject = subject(&file)?;
-        let identity = "Stela Author <author@example.com>";
+        let identity = "Mandarin Author <author@example.com>";
         let held = Some(("name-line-five".to_owned(), sent.clone()));
         assert_eq!(
             exported(held.clone(), &subject, &again, identity)?,
@@ -880,7 +880,7 @@ mod tests {
         // A new commit gets the configured identity and a name of its own.
         let (name, new) = exported(None, &subject, &again, identity)?;
         assert_eq!(name, "name-line-five");
-        assert!(new.contains("\nFrom: Stela Author <author@example.com>\n"));
+        assert!(new.contains("\nFrom: Mandarin Author <author@example.com>\n"));
         Ok(())
     }
 
@@ -907,7 +907,7 @@ mod tests {
             + "-- \n2.56.1\n\n";
         assert!(Change::of(full).is_some());
         assert_eq!(Change::of(full), Change::of(&short));
-        // A message of its subject alone, as most of Stela's are.
+        // A message of its subject alone, as most of Mandarin's are.
         let bare = |text: &str| text.replace("Why it reads so.\n---\n", "---\n");
         assert!(Change::of(&bare(full)).is_some());
         assert_eq!(Change::of(&bare(full)), Change::of(&bare(&short)));
@@ -925,19 +925,19 @@ mod tests {
     #[test]
     fn names_follow_subjects() -> Result<()> {
         let directory = tempfile::tempdir()?;
-        let patch = directory.path().join("0002-stela-compilers.patch");
+        let patch = directory.path().join("0002-mandarin-compilers.patch");
         fs::write(
             &patch,
             "From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001\n\
-             Subject: [PATCH] meson: build Stela's shader compiler libraries without API\n \
+             Subject: [PATCH] meson: build Mandarin's shader compiler libraries without API\n \
              drivers\n\n---\n",
         )?;
         assert_eq!(
             subject(&patch)?,
-            "meson: build Stela's shader compiler libraries without API drivers"
+            "meson: build Mandarin's shader compiler libraries without API drivers"
         );
-        assert_eq!(name(&patch), "stela-compilers");
-        assert_eq!(slug(&subject(&patch)?), "build-stelas-shader");
+        assert_eq!(name(&patch), "mandarin-compilers");
+        assert_eq!(slug(&subject(&patch)?), "build-mandarins-shader");
         assert_eq!(slug("brw: Add Xe3P (GFX_VERx10 == 350)"), "add-xe3p-gfx");
         Ok(())
     }

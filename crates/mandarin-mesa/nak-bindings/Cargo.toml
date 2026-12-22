@@ -1,0 +1,17 @@
+[package]
+name = "mandarin-mesa-nak-bindings"
+version = "0.0.0"
+edition = "2021"
+publish = false
+license = "MIT"
+
+[lib]
+name = "nak_bindings"
+path = "../../../target/gpu/nvk/build/src/nouveau/compiler/nak_bindings.rs"
+
+[lints.rust]
+warnings = "allow"
+
+[dependencies]
+std = { package = "mandarin-mesa-std", path = "../std" }
+compiler = { package = "mandarin-mesa-compiler", path = "../compiler" }

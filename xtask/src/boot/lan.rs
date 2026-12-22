@@ -21,6 +21,7 @@ mod wire;
 
 use datagram::{FLOWS, Flow, Mapping, Totals};
 use flows::Flows;
+use mandarin_drivers::net::Mac;
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     io::{self, Read, Write},
@@ -33,7 +34,6 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
-use stela_drivers::net::Mac;
 use wire::{ACK, Arp, FIN, Frame, Ipv4Packet, Outgoing, PSH, RST, SYN, Segment, Udp};
 
 type Ipv4 = Ipv4Addr;
@@ -887,12 +887,12 @@ pub fn listen(log: std::path::PathBuf) -> io::Result<u16> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mandarin_drivers::net::{Link, LinkError};
+    use mandarin_runtime::net::{Clock, ClockError, NetError, Stack};
     use std::{
         collections::VecDeque,
         sync::{Arc, Mutex},
     };
-    use stela_drivers::net::{Link, LinkError};
-    use stela_runtime::net::{Clock, ClockError, NetError, Stack};
 
     #[derive(Clone, Default)]
     struct Log(Arc<Mutex<Vec<u8>>>);

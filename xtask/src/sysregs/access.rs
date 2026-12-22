@@ -16,8 +16,8 @@ use std::{
     path::Path,
 };
 
-pub const GENERATED: &str = "crates/stela-engine/src/machine/system/generated.rs";
-pub const FEATURES: &str = "crates/stela-contracts/src/cpu_features.rs";
+pub const GENERATED: &str = "crates/mandarin-engine/src/machine/system/generated.rs";
+pub const FEATURES: &str = "crates/mandarin-contracts/src/cpu_features.rs";
 
 /// A register of the profile: instances and, per chip, the bits that are
 /// RES0 or RES1 in every layout the chip allows.
@@ -657,7 +657,7 @@ pub fn generate(
         )?;
     }
     writeln!(out, "];\n")?;
-    writeln!(out, "use stela_contracts::Feature;\n")?;
+    writeln!(out, "use mandarin_contracts::Feature;\n")?;
     writeln!(
         out,
         "pub static ACCESSORS: [Accessor; {}] = [",

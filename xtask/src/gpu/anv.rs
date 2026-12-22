@@ -1,14 +1,14 @@
 //! ANV on xe without a GPU, on the build host: Mesa built for this machine
 //! with the image's ANV options, its objects linked into a test program as
-//! Mesa links its driver, with Stela's libdrm stand-in
-//! (`compat/mesa/drm.c`) in libdrm's place and Stela's NIR options hook,
+//! Mesa links its driver, with Mandarin's libdrm stand-in
+//! (`compat/mesa/drm.c`) in libdrm's place and Mandarin's NIR options hook,
 //! run over an xe render node that answers xe's queries and accepts its
 //! binds and submissions without running them
 //! (`intel/hosted/xe_noop_drm_shim.c`, on Mesa's DRM shim). For each
 //! platform xe binds, the program creates ANV's device, builds a compute
 //! pipeline through BRW from SPIR-V and one from NIR, as the Metal device
 //! passes the AIR compiler's NIR, and submits one dispatch
-//! (`intel/tests/anv_device.c`); every xe ioctl ANV made must be one Stela's
+//! (`intel/tests/anv_device.c`); every xe ioctl ANV made must be one Mandarin's
 //! xe registers. It also counts the platforms where ANV meets the Metal
 //! device's Vulkan requirements and reads and writes Metal's tier 2
 //! read-write texture formats.
@@ -82,7 +82,7 @@ pub fn test(jobs: u16) -> Result<()> {
     }
     let path =
         std::env::join_paths(std::iter::once(bin.clone()).chain(std::env::split_paths(&host)))?;
-    // libdrm's headers as the image has them; its calls are Stela's.
+    // libdrm's headers as the image has them; its calls are Mandarin's.
     fs::write(
         packages.join("libdrm.pc"),
         format!(
@@ -156,7 +156,7 @@ pub fn test(jobs: u16) -> Result<()> {
                 );
             }
             (true, _, false) => failures.push(format!(
-                "{name}: ANV used ioctls Stela's xe does not register: {}",
+                "{name}: ANV used ioctls Mandarin's xe does not register: {}",
                 unregistered.join(", ")
             )),
             _ => failures.push(format!(
@@ -202,7 +202,7 @@ fn link_test(
                 "--target-env",
                 "vulkan1.1",
                 "--vn",
-                "stela_anv_device_spirv",
+                "mandarin_anv_device_spirv",
             ])
             .arg("-o")
             .arg(output.join("anv_device_shader.h"))
@@ -229,9 +229,9 @@ fn link_test(
         Command::new("objcopy")
             .args([
                 "--redefine-sym",
-                "stat=stela_drm_shim_stat",
+                "stat=mandarin_drm_shim_stat",
                 "--redefine-sym",
-                "stat64=stela_drm_shim_stat64",
+                "stat64=mandarin_drm_shim_stat64",
             ])
             .arg(build.join(SHIM_OBJECTS[0]))
             .arg(&renamed),

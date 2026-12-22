@@ -1,0 +1,20 @@
+[package]
+name = "mandarin-metal-input"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "C interface to Mandarin's Metal library parser for the hosted shader compilers"
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[lib]
+path = "lib.rs"
+crate-type = ["rlib", "staticlib"]
+
+[dependencies]
+mandarin-contracts = { path = "../../../../mandarin-contracts", default-features = false }
+mandarin-crypto = { path = "../../../../mandarin-crypto" }

@@ -209,7 +209,7 @@ index f3351762134879e7810b08569af7033625432a1e..e57ec17ee1b3e57da70177e8dc8b9234
        "sha256": "e187b63ad8a7b3831497bd3e955813bb51268be727a6143d72f856c9cf46df16"
 @@ -170,6 +178,7 @@
      "Task-local weights, slice defaults, and average initialization are built separately from the original asymmetric-capacity helper. The native 64-bit non-group branch uses the matching original sched.h scaling and entity rules.",
-     "set_task_max_allowed_capacity is named stela_linux_sched_fork_fair_capacity; it reads the original capacity/static-key definitions moved from topology.c into capacity_state.c. The native and regular scheduler paths share the original declarations and static-key query in fork_capacity.h.",
+     "set_task_max_allowed_capacity is named mandarin_linux_sched_fork_fair_capacity; it reads the original capacity/static-key definitions moved from topology.c into capacity_state.c. The native and regular scheduler paths share the original declarations and static-key query in fork_capacity.h.",
      "Both profiles use the original runqueue clock updates and scheduler feature defaults in rq_clock.c. The native build uses the original stable clock startup and supplies its retained monotonic source in place of the weak jiffy source.",
 +    "The original runqueue reschedule and wakeup preemption bodies are shared through rq_resched.c. Class identity and ordering belong to the original scheduler owner.",
      "The original runqueue lock bodies are built by both scheduler profiles through rq_lock.c. A separate scheduler owner must provide runqueues.",

@@ -1,5 +1,6 @@
 use super::*;
 use crate::boot::lan::{GATEWAY_MAC, flows::Flows, host_resolver, wire::Frame};
+use mandarin_drivers::net::Mac;
 use smoltcp::wire::{Icmpv4Packet, Ipv4Packet as RawIpv4};
 use std::{
     io::Write,
@@ -8,7 +9,6 @@ use std::{
         mpsc::{Receiver, channel},
     },
 };
-use stela_drivers::net::Mac;
 
 const GUEST_MAC: Mac = Mac([0x52, 0x54, 0, 0x12, 0x34, 0x56]);
 const WAIT: Duration = Duration::from_secs(5);
@@ -299,7 +299,7 @@ fn idle_mappings_close_and_a_full_table_evicts_the_one_idle_longest() {
 #[test]
 fn echo_requests_are_answered_by_the_gateway_and_relayed_beyond_it() {
     let (mut lan, inbox, log) = lan();
-    let request = echo_request(0x4242, 7, b"stela");
+    let request = echo_request(0x4242, 7, b"mandarin");
     lan.handle(Event::Frame(guest_ip(
         GATEWAY,
         wire::PROTOCOL_ICMP,
@@ -354,7 +354,7 @@ fn echo_requests_are_answered_by_the_gateway_and_relayed_beyond_it() {
         ),
         (0u8, 0x4242, 7)
     );
-    assert_eq!(reply.data(), b"stela");
+    assert_eq!(reply.data(), b"mandarin");
     assert_eq!(
         (
             lan.totals.echo_to_host,

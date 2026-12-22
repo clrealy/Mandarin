@@ -3,7 +3,7 @@ use sha2::{Digest, Sha256};
 use std::{io::Read as _, os::unix::fs::symlink, time::Duration};
 
 const VERSION: &str = "0.1.0";
-/// A file name that, under `/System/Volumes/Data/Applications/Stela.app/Contents/Resources/`, passes 255 bytes.
+/// A file name that, under `/System/Volumes/Data/Applications/Mandarin.app/Contents/Resources/`, passes 255 bytes.
 const KERNEL_PATH_BYTES_FOR_TEST: usize = 220;
 
 /// A thin arm64 executable around `code`, ad-hoc signed as `codesign`
@@ -66,9 +66,9 @@ fn xml(value: plist::Value) -> Vec<u8> {
     bytes
 }
 
-/// Writes a signed Stela.app with one resource under `root`.
+/// Writes a signed Mandarin.app with one resource under `root`.
 fn app(root: &Path, identifier: &str) -> PathBuf {
-    let app = root.join("Stela.app");
+    let app = root.join("Mandarin.app");
     let contents = app.join("Contents");
     for directory in ["MacOS", "Resources", "_CodeSignature"] {
         fs::create_dir_all(contents.join(directory)).unwrap();
@@ -76,9 +76,9 @@ fn app(root: &Path, identifier: &str) -> PathBuf {
     let mut info = plist::Dictionary::new();
     for (key, value) in [
         ("CFBundleIdentifier", identifier),
-        ("CFBundleExecutable", "Stela"),
+        ("CFBundleExecutable", "Mandarin"),
         ("CFBundleShortVersionString", VERSION),
-        ("StelaSourceRevision", "0123456789ab-modified"),
+        ("MandarinSourceRevision", "0123456789ab-modified"),
     ] {
         info.insert(key.into(), value.into());
     }
@@ -90,7 +90,7 @@ fn app(root: &Path, identifier: &str) -> PathBuf {
         "hash2".into(),
         plist::Value::Data(Sha256::digest(&icon).to_vec()),
     );
-    sealed.insert("Resources/Stela.icns".into(), entry.into());
+    sealed.insert("Resources/Mandarin.icns".into(), entry.into());
     let mut seal = plist::Dictionary::new();
     seal.insert("files2".into(), sealed.into());
     let resources = xml(seal.into());
@@ -102,9 +102,9 @@ fn app(root: &Path, identifier: &str) -> PathBuf {
         &resources,
     );
     fs::write(contents.join("Info.plist"), info).unwrap();
-    fs::write(contents.join("Resources/Stela.icns"), icon).unwrap();
+    fs::write(contents.join("Resources/Mandarin.icns"), icon).unwrap();
     fs::write(contents.join("_CodeSignature/CodeResources"), resources).unwrap();
-    fs::write(contents.join("MacOS/Stela"), code).unwrap();
+    fs::write(contents.join("MacOS/Mandarin"), code).unwrap();
     app
 }
 
@@ -133,21 +133,21 @@ fn a_signed_app_is_archived_with_its_modes_and_bytes() {
     assert_eq!(
         names,
         [
-            "Stela.app/",
-            "Stela.app/Contents/",
-            "Stela.app/Contents/MacOS/",
-            "Stela.app/Contents/Resources/",
-            "Stela.app/Contents/_CodeSignature/",
-            "Stela.app/Contents/Info.plist",
-            "Stela.app/Contents/MacOS/Stela",
-            "Stela.app/Contents/Resources/Stela.icns",
-            "Stela.app/Contents/_CodeSignature/CodeResources",
+            "Mandarin.app/",
+            "Mandarin.app/Contents/",
+            "Mandarin.app/Contents/MacOS/",
+            "Mandarin.app/Contents/Resources/",
+            "Mandarin.app/Contents/_CodeSignature/",
+            "Mandarin.app/Contents/Info.plist",
+            "Mandarin.app/Contents/MacOS/Mandarin",
+            "Mandarin.app/Contents/Resources/Mandarin.icns",
+            "Mandarin.app/Contents/_CodeSignature/CodeResources",
         ]
     );
     for name in names {
         let mut entry = zip.by_name(&name).unwrap();
         let mode = entry.unix_mode().unwrap() & 0o777;
-        let executable = name.ends_with('/') || name.ends_with("MacOS/Stela");
+        let executable = name.ends_with('/') || name.ends_with("MacOS/Mandarin");
         assert_eq!(mode, if executable { 0o755 } else { 0o644 }, "{name}");
         if !name.ends_with('/') {
             let mut bytes = Vec::new();
@@ -163,25 +163,25 @@ fn the_header_names_the_payload_and_where_the_kext_stages_it() {
     let package = Package::read(&app(root.path(), IDENTIFIER)).unwrap();
     let header = package.header().unwrap();
     for line in [
-        "#define STELA_APP_PRESENT 1\n",
-        "#define STELA_APP_IDENTIFIER \"org.stela.Stela\"\n",
-        "#define STELA_APP_VERSION \"0.1.0\"\n",
-        "#define STELA_APP_REVISION \"0123456789ab-modified\"\n",
-        "#define STELA_APP_PATH \"/System/Volumes/Data/Applications/Stela.app\"\n",
-        "#define STELA_APP_ARCHIVE_PATH \"/System/Volumes/Data/private/var/db/org.stela.Stela.zip\"\n",
-        "#define STELA_APP_JOB_PATH \"/System/Volumes/Data/Library/LaunchDaemons/org.stela.Stela.install.plist\"\n",
-        "static const unsigned char stela_app_archive[] = {\n\t80,75,3,4,",
-        "static const unsigned char stela_app_job[] = {\n\t60,63,120,109,108,",
+        "#define MANDARIN_APP_PRESENT 1\n",
+        "#define MANDARIN_APP_IDENTIFIER \"org.mandarin.Mandarin\"\n",
+        "#define MANDARIN_APP_VERSION \"0.1.0\"\n",
+        "#define MANDARIN_APP_REVISION \"0123456789ab-modified\"\n",
+        "#define MANDARIN_APP_PATH \"/System/Volumes/Data/Applications/Mandarin.app\"\n",
+        "#define MANDARIN_APP_ARCHIVE_PATH \"/System/Volumes/Data/private/var/db/org.mandarin.Mandarin.zip\"\n",
+        "#define MANDARIN_APP_JOB_PATH \"/System/Volumes/Data/Library/LaunchDaemons/org.mandarin.Mandarin.install.plist\"\n",
+        "static const unsigned char mandarin_app_archive[] = {\n\t80,75,3,4,",
+        "static const unsigned char mandarin_app_job[] = {\n\t60,63,120,109,108,",
     ] {
         assert!(header.contains(line), "{line}");
     }
     // SHA-256("icon bytes") is 10 bytes long and its digest is the seal's.
     let icon = format!(
-        "\t{{\"Contents/Resources/Stela.icns\", {{{}}}, 10}},\n",
+        "\t{{\"Contents/Resources/Mandarin.icns\", {{{}}}, 10}},\n",
         c_digest(b"icon bytes")
     );
     assert!(header.contains(&icon));
-    assert!(absent_header().contains("#define STELA_APP_PRESENT 0\n"));
+    assert!(absent_header().contains("#define MANDARIN_APP_PRESENT 0\n"));
 }
 
 #[test]
@@ -189,24 +189,24 @@ fn a_bundle_its_signature_does_not_seal_is_refused() {
     let root = tempfile::tempdir().unwrap();
     let app = app(root.path(), IDENTIFIER);
     let resources = app.join("Contents/Resources");
-    fs::write(resources.join("._Stela.icns"), b"metadata").unwrap();
-    assert!(refusal(&app).contains("Contents/Resources/._Stela.icns is not sealed"));
-    fs::remove_file(resources.join("._Stela.icns")).unwrap();
+    fs::write(resources.join("._Mandarin.icns"), b"metadata").unwrap();
+    assert!(refusal(&app).contains("Contents/Resources/._Mandarin.icns is not sealed"));
+    fs::remove_file(resources.join("._Mandarin.icns")).unwrap();
     let long = "x".repeat(KERNEL_PATH_BYTES_FOR_TEST);
     fs::write(resources.join(&long), b"x").unwrap();
     assert!(refusal(&app).contains("longer than the kext's 256-byte paths"));
     fs::remove_file(resources.join(&long)).unwrap();
-    fs::write(resources.join("Stela.icns"), b"other bytes").unwrap();
+    fs::write(resources.join("Mandarin.icns"), b"other bytes").unwrap();
     assert!(refusal(&app).contains("differs from its seal"));
-    fs::write(resources.join("Stela.icns"), b"icon bytes").unwrap();
-    symlink("Stela.icns", resources.join("link")).unwrap();
+    fs::write(resources.join("Mandarin.icns"), b"icon bytes").unwrap();
+    symlink("Mandarin.icns", resources.join("link")).unwrap();
     assert!(refusal(&app).contains("neither a file nor a directory"));
     fs::remove_file(resources.join("link")).unwrap();
-    fs::remove_file(resources.join("Stela.icns")).unwrap();
+    fs::remove_file(resources.join("Mandarin.icns")).unwrap();
     assert!(refusal(&app).contains("sealed but absent"));
-    fs::write(resources.join("Stela.icns"), b"icon bytes").unwrap();
+    fs::write(resources.join("Mandarin.icns"), b"icon bytes").unwrap();
     Package::read(&app).unwrap();
-    let executable = app.join("Contents/MacOS/Stela");
+    let executable = app.join("Contents/MacOS/Mandarin");
     let mut code = fs::read(&executable).unwrap();
     code[100] ^= 1;
     fs::write(&executable, &code).unwrap();
@@ -220,10 +220,10 @@ fn a_bundle_its_signature_does_not_seal_is_refused() {
 }
 
 #[test]
-fn only_stela_app_for_arm64_is_embedded() {
+fn only_mandarin_app_for_arm64_is_embedded() {
     let root = tempfile::tempdir().unwrap();
     let other = app(root.path(), "com.example.Other");
-    assert!(refusal(&other).contains("not Stela.app"));
+    assert!(refusal(&other).contains("not Mandarin.app"));
     let root = tempfile::tempdir().unwrap();
     let app = app(root.path(), IDENTIFIER);
     let read = |name: &str| fs::read(app.join("Contents").join(name)).unwrap();
@@ -234,7 +234,7 @@ fn only_stela_app_for_arm64_is_embedded() {
         &read("Info.plist"),
         &read("_CodeSignature/CodeResources"),
     );
-    fs::write(app.join("Contents/MacOS/Stela"), intel).unwrap();
+    fs::write(app.join("Contents/MacOS/Mandarin"), intel).unwrap();
     assert!(refusal(&app).contains("no arm64 code"));
 }
 
@@ -273,19 +273,19 @@ fn the_job_installs_only_on_the_kexts_staged_report() {
     let script = arguments[2].as_string().unwrap();
     assert_eq!(script, super::script());
     for needed in [
-        "archive=/private/var/db/org.stela.Stela.zip\n",
-        "app=/Applications/Stela.app\n",
-        "\"StelaApp\" = ",
+        "archive=/private/var/db/org.mandarin.Mandarin.zip\n",
+        "app=/Applications/Mandarin.app\n",
+        "\"MandarinApp\" = ",
         "if [ \"$report\" = staged ]; then",
-        "/usr/bin/codesign --verify --strict \"$new/Stela.app\"",
-        "/bin/rm -f \"$archive\" /Library/LaunchDaemons/org.stela.Stela.install.plist\n",
+        "/usr/bin/codesign --verify --strict \"$new/Mandarin.app\"",
+        "/bin/rm -f \"$archive\" /Library/LaunchDaemons/org.mandarin.Mandarin.install.plist\n",
     ] {
         assert!(script.contains(needed), "{needed}");
     }
     // The kext and the script name the property and the report alike.
-    let policy = include_str!("../../../../guest/stela-gpu/kext/app_policy.h");
-    assert!(policy.contains(&format!("#define STELA_APP_PROPERTY \"{PROPERTY}\"\n")));
-    assert!(policy.contains(&format!("#define STELA_APP_STAGED \"{STAGED}\"\n")));
+    let policy = include_str!("../../../../guest/mandarin-gpu/kext/app_policy.h");
+    assert!(policy.contains(&format!("#define MANDARIN_APP_PROPERTY \"{PROPERTY}\"\n")));
+    assert!(policy.contains(&format!("#define MANDARIN_APP_STAGED \"{STAGED}\"\n")));
     let status = Command::new("sh")
         .args(["-n", "-c", script])
         .status()
@@ -293,16 +293,16 @@ fn the_job_installs_only_on_the_kexts_staged_report() {
     assert!(status.success(), "the script is not POSIX shell");
 }
 
-/// Builds `guest/stela-gpu/kext/tests/<name>.c` with the `clang` on PATH, a
+/// Builds `guest/mandarin-gpu/kext/tests/<name>.c` with the `clang` on PATH, a
 /// hosted program that needs none of the build's other LLVM tools, against
-/// the `stela/gate.h` the kext builds with.
+/// the `mandarin/gate.h` the kext builds with.
 fn kext_test(name: &str, built: &Path) -> PathBuf {
     let clang = crate::tools::which("clang").expect("a clang on PATH for the kext's host tests");
-    let source = crate::tools::root().join(format!("guest/stela-gpu/kext/tests/{name}.c"));
+    let source = crate::tools::root().join(format!("guest/mandarin-gpu/kext/tests/{name}.c"));
     let include = built.join("include");
-    fs::create_dir_all(include.join("stela")).unwrap();
+    fs::create_dir_all(include.join("mandarin")).unwrap();
     fs::write(
-        include.join("stela/gate.h"),
+        include.join("mandarin/gate.h"),
         crate::guest::sdk::gate_header(),
     )
     .unwrap();
@@ -341,8 +341,8 @@ fn the_kext_c_code_passes_its_host_tests() {
 }
 
 #[test]
-fn the_kext_reads_the_records_stela_efi_writes() {
-    use stela_loader::stela_gpu::{HostValue, encode_host};
+fn the_kext_reads_the_records_mandarin_efi_writes() {
+    use mandarin_loader::mandarin_gpu::{HostValue, encode_host};
     let built = tempfile::tempdir().unwrap();
     let program = kext_test("host_record", built.path());
     let record = encode_host(&[
@@ -364,7 +364,7 @@ fn the_kext_reads_the_records_stela_efi_writes() {
         format!(
             "CPUBrand|s|AMD Ryzen 9 9950X 16-Core Processor\nHostThreads|n|32\n\
              HostMemoryBytes|n|18446744073709551615\nSystemModel|s|{}\n",
-            "x".repeat(stela_loader::stela_gpu::HOST_TEXT_BYTES)
+            "x".repeat(mandarin_loader::mandarin_gpu::HOST_TEXT_BYTES)
         )
     );
 }
@@ -373,17 +373,17 @@ fn the_kext_reads_the_records_stela_efi_writes() {
 fn the_newest_package_is_found_unless_one_is_named() {
     let root = tempfile::tempdir().unwrap();
     assert!(locate_in(root.path(), None).unwrap().is_none());
-    let packages = root.path().join("target/stela-app");
+    let packages = root.path().join("target/mandarin-app");
     let mut found = Vec::new();
     for (name, age) in [("package.old", 60), ("package.new", 0), ("other", 0)] {
         let directory = packages.join(name);
-        fs::create_dir_all(directory.join("Stela.app/Contents")).unwrap();
-        fs::write(directory.join("Stela.app/Contents/Info.plist"), b"").unwrap();
+        fs::create_dir_all(directory.join("Mandarin.app/Contents")).unwrap();
+        fs::write(directory.join("Mandarin.app/Contents/Info.plist"), b"").unwrap();
         fs::File::open(&directory)
             .unwrap()
             .set_modified(SystemTime::now() - Duration::from_secs(age + 1))
             .unwrap();
-        found.push(directory.join("Stela.app"));
+        found.push(directory.join("Mandarin.app"));
     }
     assert_eq!(
         locate_in(root.path(), None).unwrap(),

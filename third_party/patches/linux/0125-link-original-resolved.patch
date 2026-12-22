@@ -257,8 +257,8 @@ index 0000000000000000000000000000000000000000..fe2a506eac094b6441ccfe497d7e7cde
 +#include <linux/pagemap.h>
 +#include <linux/security.h>
 +
-+#ifdef CONFIG_STELA
-+#include <stela/file.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/file.h>
 +#endif
 +
 +#include "internal.h"
@@ -443,11 +443,11 @@ index 0000000000000000000000000000000000000000..fe2a506eac094b6441ccfe497d7e7cde
 +	int error;
 +	struct file *f;
 +
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	/* Compatibility files lack a VFS mount and have no reopenable path. */
 +	if (!path->mnt || !path->dentry || !d_inode(path->dentry) ||
 +	    !d_inode(path->dentry)->i_sb)
-+		return stela_linux_reopen_unowned_path();
++		return mandarin_linux_reopen_unowned_path();
 +#endif
 +	/* We must always pass in a valid mount pointer. */
 +	BUG_ON(!path->mnt);

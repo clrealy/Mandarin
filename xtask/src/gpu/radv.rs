@@ -1,15 +1,15 @@
 //! RADV on amdgpu without a GPU, on the build host: Mesa built for this
 //! machine with the image's RADV options (`nvk::RADV`), its objects linked
-//! into a test program as Mesa links its driver, with Stela's libdrm
+//! into a test program as Mesa links its driver, with Mandarin's libdrm
 //! stand-in (`compat/mesa/drm.c`) in libdrm's place, libdrm_amdgpu built from
-//! the same unchanged sources as in the image, and Stela's NIR options hook,
+//! the same unchanged sources as in the image, and Mandarin's NIR options hook,
 //! run over Mesa's own amdgpu no-op DRM shim (`src/amd/drm-shim`), which
 //! answers amdgpu's queries from real devices' records and accepts buffers,
 //! binds and submissions without running them. For each device the test
 //! names, the program creates RADV's device, builds a compute pipeline
 //! through ACO and submits one dispatch, then builds one from NIR given as
 //! the Metal device gives it (`amd/tests/radv_device.c`); every amdgpu ioctl
-//! RADV made must be one Stela's amdgpu registers.
+//! RADV made must be one Mandarin's amdgpu registers.
 //!
 //! Needs what RADV's image build needs (`clc.rs`: glslang, and mesa_clc
 //! for Mesa's configuration) and the host's `libdrm.so.2`.
@@ -81,7 +81,7 @@ pub fn test(jobs: u16) -> Result<()> {
         libdrm.join("xf86drm.h").is_file() && libdrm.join("amdgpu/amdgpu_device.c").is_file(),
         "third_party/libdrm is missing or lacks libdrm_amdgpu; run `cargo xtask gpu fetch`"
     );
-    // libdrm's headers as the image has them; its calls are Stela's, and
+    // libdrm's headers as the image has them; its calls are Mandarin's, and
     // libdrm_amdgpu is built here from its sources, as for the image.
     fs::write(
         packages.join("libdrm.pc"),
@@ -163,7 +163,7 @@ pub fn test(jobs: u16) -> Result<()> {
                 );
             }
             (true, _, false) => failures.push(format!(
-                "{device} ({name}): RADV used ioctls Stela's amdgpu does not register: {}",
+                "{device} ({name}): RADV used ioctls Mandarin's amdgpu does not register: {}",
                 unregistered.join(", ")
             )),
             _ => failures.push(format!(
@@ -196,7 +196,7 @@ fn link_test(build: &Path, output: &Path, link: &[String], glslang: &Path) -> Re
                 "--target-env",
                 "vulkan1.1",
                 "--vn",
-                "stela_radv_device_spirv",
+                "mandarin_radv_device_spirv",
             ])
             .arg("-o")
             .arg(output.join("radv_device_shader.h"))

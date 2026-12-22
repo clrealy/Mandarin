@@ -1,15 +1,15 @@
 //! `cargo xtask restore-dry-run`: the whole restore host against the real
 //! IPSW, natively and without QEMU. It opens the IPSW through the same
-//! `Extent`/`Store`/`Answers`/`Driver` path `stela.efi` uses, plays
+//! `Extent`/`Store`/`Answers`/`Driver` path `mandarin.efi` uses, plays
 //! restored's side of the mux (`wire`), and sends every request of the
 //! matrix (`requests`) in protocol order. Each answer is checked against
 //! the input as Image4 and restored read it, decoded independently of the
 //! host (`context`, `image4`): whole-IM4P SHA-384 against the BuildManifest
 //! digest, the type the digest covers, and the global ticket's binding. A
 //! refusal passes only when no valid answer exists in the IPSW. A request
-//! that refuses ends its session, as in `stela.efi`; the next one opens a
+//! that refuses ends its session, as in `mandarin.efi`; the next one opens a
 //! fresh session over the same verified store. The install mode runs
-//! Apple's stock options, as `stela.efi --install`; the study the firmware
+//! Apple's stock options, as `mandarin.efi --install`; the study the firmware
 //! option study's. Signing-service requests get a synthetic, unsigned
 //! ticket; nothing touches the network.
 use anyhow::{Context, Result, anyhow, bail, ensure};
@@ -24,12 +24,12 @@ use std::{
     time::{Instant, SystemTime, UNIX_EPOCH},
 };
 use {
-    stela_formats::payload::PayloadManifest, stela_formats::payload::Purpose,
-    stela_formats::payload::ReadAt, stela_runtime::restore::Error,
-    stela_runtime::restore::answers::Answers, stela_runtime::restore::driver::Driver,
-    stela_runtime::restore::route::Route, stela_runtime::restore::source::Extent,
-    stela_runtime::restore::store::Store, stela_runtime::restore::store::Verify,
-    stela_runtime::restore::tss::Signer,
+    mandarin_formats::payload::PayloadManifest, mandarin_formats::payload::Purpose,
+    mandarin_formats::payload::ReadAt, mandarin_runtime::restore::Error,
+    mandarin_runtime::restore::answers::Answers, mandarin_runtime::restore::driver::Driver,
+    mandarin_runtime::restore::route::Route, mandarin_runtime::restore::source::Extent,
+    mandarin_runtime::restore::store::Store, mandarin_runtime::restore::store::Verify,
+    mandarin_runtime::restore::tss::Signer,
 };
 
 mod context;
@@ -55,10 +55,10 @@ const STALL_POLLS: u32 = 400_000;
 
 #[derive(Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
 enum Mode {
-    /// `stela.efi --install`: Apple's stock options and the signing
+    /// `mandarin.efi --install`: Apple's stock options and the signing
     /// service, here a synthetic one.
     Install,
-    /// `stela.efi --restore-study`: the firmware option study's route.
+    /// `mandarin.efi --restore-study`: the firmware option study's route.
     Study,
 }
 
@@ -70,7 +70,7 @@ pub struct RestoreDryRun {
         default_value = "target/images/UniversalMac_27.0.1_26A434_Restore.ipsw"
     )]
     ipsw: PathBuf,
-    /// The payload inventory (`stela-dev image-manifest --payload-manifest`);
+    /// The payload inventory (`mandarin-dev image-manifest --payload-manifest`);
     /// the block hashes it names are read from beside it.
     #[arg(long, default_value = "target/restore-dry-run/payload.json")]
     payload: PathBuf,
@@ -551,7 +551,7 @@ impl RestoreDryRun {
         };
         let route = match self.mode {
             Mode::Install => Route::Stock,
-            Mode::Study => Route::StelaFirmwareStudy,
+            Mode::Study => Route::MandarinFirmwareStudy,
         };
         let tss = self.tss || self.mode == Mode::Install;
         let recorded = inventory.block_hashes.clone();

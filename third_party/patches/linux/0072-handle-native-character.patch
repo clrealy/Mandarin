@@ -15,8 +15,8 @@ index 00229e25c10f613749676cf0d384b5c318a7cf2e..76d75f2072c5d62363d4c380e573b2f5
  #include <linux/backing-dev.h>
  #include <linux/tty.h>
  
-+#ifdef CONFIG_STELA
-+#include <stela/linux.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/linux.h>
 +#endif
 +
  #include "internal.h"
@@ -26,7 +26,7 @@ index 00229e25c10f613749676cf0d384b5c318a7cf2e..76d75f2072c5d62363d4c380e573b2f5
  	struct cdev *new = NULL;
  	int ret = 0;
  
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	if (!cdev_map)
 +		return -ENXIO;
 +#endif
@@ -37,9 +37,9 @@ index 00229e25c10f613749676cf0d384b5c318a7cf2e..76d75f2072c5d62363d4c380e573b2f5
  void __init chrdev_init(void)
  {
  	cdev_map = kobj_map_init(base_probe, &chrdevs_lock);
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	if (!cdev_map)
-+		stela_linux_fatal("character device map initialization failed");
++		mandarin_linux_fatal("character device map initialization failed");
 +#endif
  }
  

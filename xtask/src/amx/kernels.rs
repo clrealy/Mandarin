@@ -8,17 +8,17 @@ use crate::{
 };
 use anyhow::{Context, Result, ensure};
 use clap::Args;
+use mandarin_compiler::{
+    TargetCpu,
+    amx::{AmxRegisters, model},
+    x86_64::amx::{Kernel, Library, Shape, Tier},
+};
 use std::{
     fs,
     path::PathBuf,
     process::Command,
     ptr::NonNull,
     time::{Duration, Instant},
-};
-use stela_compiler::{
-    TargetCpu,
-    amx::{AmxRegisters, model},
-    x86_64::amx::{Kernel, Library, Shape, Tier},
 };
 
 const TIERS: [Tier; 2] = [Tier::Fma, Tier::Avx512];
@@ -264,7 +264,7 @@ fn operands(kernel: Kernel) -> [u64; OPERANDS] {
             | u64::from(kernel.product_only) << 27
             | u64::from(kernel.shape == Shape::Vector) << 63;
         debug_assert_eq!(
-            stela_compiler::x86_64::amx::select(kernel.operation(), operand),
+            mandarin_compiler::x86_64::amx::select(kernel.operation(), operand),
             Some(kernel)
         );
         operand

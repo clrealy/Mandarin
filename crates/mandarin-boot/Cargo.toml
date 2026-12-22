@@ -1,0 +1,88 @@
+[package]
+name = "mandarin-boot"
+version = "0.5.0"
+edition = "2024"
+license = "GPL-2.0-or-later AND GPL-2.0-only AND BSD-2-Clause"
+description = "mandarin.efi: the UEFI application that boots macOS on a PC through Mandarin"
+repository = "https://github.com/clrealy/Mandarin"
+rust-version = "1.99"
+publish = false
+
+[[bin]]
+name = "mandarin"
+path = "src/main.rs"
+# Its host-testable logic lives in `mandarin-boot-core`; this freestanding entry
+# supplies its own allocator and panic handler, not a libtest executable.
+test = false
+
+# A workspace of its own: the binary builds only for x86_64-unknown-uefi
+# (no_std, no_main, its own allocator and panic handler), which a root
+# member would be built and linked for the host by `cargo build/test
+# --workspace`, and it aborts on panic in every profile, which a root
+# profile would impose on every host crate. Cargo's per-package
+# `forced-target` would allow membership once stable. Until then the
+# edition, lints and release profile below repeat the root's
+# `[workspace.package]`, `[workspace.lints]` and `[profile.release]`;
+# change both together. Its firmware-independent logic lives in the root
+# member `mandarin-boot-core`, tested there.
+[workspace]
+
+[features]
+default = []
+diagnostics = ["mandarin-drivers/irq-diagnostics"]
+native-profile = ["mandarin-soc/native-profile", "mandarin-engine/native-profile"]
+# NVK, NIR and NAK in the image, from `cargo xtask gpu nvk`.
+nvk = ["dep:mandarin-mesa", "mandarin-drivers/metal-linked"]
+# amdgpu in the image's Linux environment, for the AMD GPUs its table holds.
+amdgpu = ["mandarin-drivers/amdgpu-port", "mandarin-loader/amdgpu-port"]
+# amdgpu with RADV, NIR and ACO among the Mesa drivers `cargo xtask gpu nvk`
+# builds, which back the Metal device on the GPU amdgpu binds.
+radv = ["nvk", "amdgpu", "mandarin-drivers/radv"]
+# xe in the image's Linux environment, for the Intel GPUs its table holds.
+xe = ["mandarin-drivers/xe-port", "mandarin-loader/xe-port"]
+# xe with ANV, NIR and BRW among the Mesa drivers `cargo xtask gpu nvk`
+# builds, which back the Metal device on the GPU xe binds.
+anv = ["nvk", "xe", "mandarin-drivers/anv"]
+# Test builds only: holds the Metal device to `MANDARIN_VRAM_CAP_MIB` MiB of
+# device memory, which `cargo xtask boot` selects when the variable is set.
+vram-cap = ["mandarin-drivers/vram-cap"]
+
+[dependencies]
+mandarin-linux = { path = "../mandarin-linux", features = ["kernel"] }
+mandarin-soc-data = { path = "../mandarin-soc-data", default-features = false }
+mandarin-engine = { path = "../mandarin-engine", default-features = false }
+mandarin-contracts = { path = "../mandarin-contracts", default-features = false }
+mandarin-crypto = { path = "../mandarin-crypto" }
+mandarin-tls = { path = "../mandarin-tls" }
+mandarin-formats = { path = "../mandarin-formats", default-features = false }
+uefi = { version = "0.41", default-features = false, features = ["alloc"] }
+mandarin-boot-core = { path = "../mandarin-boot-core", features = ["native-acpi"] }
+mandarin-drivers = { path = "../mandarin-drivers", features = ["native-acpi", "nouveau-port"] }
+mandarin-soc = { path = "../mandarin-soc", default-features = false }
+mandarin-mesa = { path = "../mandarin-mesa", optional = true }
+mandarin-runtime = { path = "../mandarin-runtime", default-features = false }
+mandarin-loader = { path = "../mandarin-loader", default-features = false }
+mandarin-compiler = { path = "../mandarin-compiler", default-features = false }
+serde_json = { version = "1", default-features = false, features = ["alloc"] }
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = "thin"
+# Line tables go to the separate PDB, so profiles of a boot can name the
+# engine's functions; the image itself is unchanged.
+debug = "line-tables-only"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+undocumented_unsafe_blocks = "warn"
+
+[patch.crates-io]
+# Same dependency source as the root workspace; no second network stack.
+smoltcp = { path = "../../third_party/smoltcp" }

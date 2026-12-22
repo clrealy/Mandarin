@@ -1,9 +1,9 @@
 //! The one-shot launchd job that tells CoreVideo the guest has no universal
-//! buffer compression (`guest/stela-gpu/kext/compression.h`).
+//! buffer compression (`guest/mandarin-gpu/kext/compression.h`).
 //!
 //! macOS offers Apple's universal lossless formats ('&BGA' and the like) by
-//! SoC generation alone, so on Stela every process sees them as available.
-//! StelaGPU stores them plain, which only GPU writers and readers agree on;
+//! SoC generation alone, so on Mandarin every process sees them as available.
+//! MandarinGPU stores them plain, which only GPU writers and readers agree on;
 //! a process that paints one on the CPU, as WebKit's sandboxed GPU process
 //! does without the Metal plugin, overlaps its rows. CoreVideo's default
 //! `disable-buffer-compression` in the any-user global domain, which every
@@ -19,12 +19,12 @@ use std::fmt::Write as _;
 const DATA: &str = "/System/Volumes/Data";
 /// The any-user global domain, as `defaults` names it (no `.plist`).
 const DOMAIN: &str = "/Library/Preferences/.GlobalPreferences";
-/// CoreVideo's key (`compression_policy.h`'s `STELA_COMPRESSION_KEY`).
+/// CoreVideo's key (`compression_policy.h`'s `MANDARIN_COMPRESSION_KEY`).
 const KEY: &str = "disable-buffer-compression";
-const JOB: &str = "/Library/LaunchDaemons/org.stela.StelaGPU.compression.plist";
-const LABEL: &str = "org.stela.StelaGPU.compression";
+const JOB: &str = "/Library/LaunchDaemons/org.mandarin.MandarinGPU.compression.plist";
+const LABEL: &str = "org.mandarin.MandarinGPU.compression";
 /// The job's own record of each run, readable without `log show`.
-const LOG: &str = "/Library/Logs/org.stela.StelaGPU.compression.log";
+const LOG: &str = "/Library/Logs/org.mandarin.MandarinGPU.compression.log";
 
 /// The job's script, for `/bin/sh` as root at boot, using only the tools
 /// macOS ships.
@@ -61,23 +61,26 @@ fn job() -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
-/// `stela/compression.h`: the paths the kext reads and writes, and the job.
+/// `mandarin/compression.h`: the paths the kext reads and writes, and the job.
 pub fn header() -> Result<String> {
     let job = job()?;
     let mut header = String::from(
         "/* The buffer compression job `cargo xtask guest` built, which the kext\n \
-         * stages (guest/stela-gpu/kext/compression.h). */\n\
+         * stages (guest/mandarin-gpu/kext/compression.h). */\n\
          #pragma once\n",
     );
     writeln!(
         header,
-        "#define STELA_COMPRESSION_PREFERENCES_PATH \"{DATA}{DOMAIN}.plist\""
+        "#define MANDARIN_COMPRESSION_PREFERENCES_PATH \"{DATA}{DOMAIN}.plist\""
     )?;
-    writeln!(header, "#define STELA_COMPRESSION_JOB_PATH \"{DATA}{JOB}\"")?;
-    c_bytes(&mut header, "stela_compression_job", &job)?;
     writeln!(
         header,
-        "static const unsigned char stela_compression_job_sha256[32] = {{{}}};",
+        "#define MANDARIN_COMPRESSION_JOB_PATH \"{DATA}{JOB}\""
+    )?;
+    c_bytes(&mut header, "mandarin_compression_job", &job)?;
+    writeln!(
+        header,
+        "static const unsigned char mandarin_compression_job_sha256[32] = {{{}}};",
         c_digest(&job)
     )?;
     Ok(header)

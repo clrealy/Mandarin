@@ -4,7 +4,7 @@ Date: Sat, 14 Nov 2026 16:34:47 +0000
 Subject: [PATCH] radv: run every stage in wave32 from GFX10 on, and report 32
  as the only subgroup size
 
-Stela's Metal device compiles Metal's shaders, whose SIMD groups are 32
+Mandarin's Metal device compiles Metal's shaders, whose SIMD groups are 32
 wide and whose code assumes as much. From GFX10 on, compute, pixel,
 geometry-engine and ray tracing shaders run in wave32, and subgroupSize
 and maxSubgroupSize say 32, so that every stage's subgroup is 32 wide
@@ -21,7 +21,7 @@ index e23d3755745161d1492e76d4046c9665ccde25a5..9331137c1bbeda7fa7a39d6b0da568e8
  #define RADV_SUPPORT_CALIBRATED_TIMESTAMPS 1
  #endif
  
-+/* Stela's Metal device runs every stage in wave32 from GFX10 on
++/* Mandarin's Metal device runs every stage in wave32 from GFX10 on
 + * (radv_physical_device_try_create), so that is the only subgroup size. */
 +static uint32_t
 +radv_physical_device_subgroup_size(const struct radv_physical_device *pdev)
@@ -71,7 +71,7 @@ index e23d3755745161d1492e76d4046c9665ccde25a5..9331137c1bbeda7fa7a39d6b0da568e8
 -         pdev->rt_wave_size = 64;
 -      else
 -         pdev->rt_wave_size = 32;
-+      /* Stela's Metal device runs every stage in wave32: Metal's SIMD groups
++      /* Mandarin's Metal device runs every stage in wave32: Metal's SIMD groups
 +       * are 32 wide, and its shaders assume as much. */
 +      pdev->cs_wave_size = 32;
 +      pdev->ps_wave_size = 32;

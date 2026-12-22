@@ -10,9 +10,9 @@ use std::{
     process::Command,
 };
 use {
-    stela_formats::payload::gpt, stela_formats::payload::gpt::Guid,
-    stela_formats::payload::gpt::Partition, stela_formats::sha256,
-    stela_runtime::pc::storage::pattern,
+    mandarin_formats::payload::gpt, mandarin_formats::payload::gpt::Guid,
+    mandarin_formats::payload::gpt::Partition, mandarin_formats::sha256,
+    mandarin_runtime::pc::storage::pattern,
 };
 
 const BLOCK: u64 = 512;
@@ -26,9 +26,9 @@ const LAYOUT: [(u64, u64, &str); 3] = [
 const TARGET: usize = 1;
 /// Serial, QEMU device and the byte that distinguishes each disk's GUIDs.
 const DISKS: [(&str, &str, u8); 3] = [
-    ("stela-virtio", "virtio-blk-pci", 1),
-    ("stela-nvme", "nvme", 2),
-    ("stela-ahci", "ide-hd", 3),
+    ("mandarin-virtio", "virtio-blk-pci", 1),
+    ("mandarin-nvme", "nvme", 2),
+    ("mandarin-ahci", "ide-hd", 3),
 ];
 
 pub struct Disk {
@@ -56,7 +56,7 @@ fn image(tag: u8) -> Result<Vec<u8>> {
             first_lba: *first,
             last_lba: *last,
             attributes: 0,
-            name: format!("stela test {index}"),
+            name: format!("mandarin test {index}"),
         })
         .collect();
     let mut image: Vec<u8> = (0..BLOCKS * BLOCK)

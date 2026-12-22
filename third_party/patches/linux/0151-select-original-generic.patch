@@ -336,10 +336,10 @@ index b3f2c85b1f0f87769eb2636f900b99e45b83df56..4a7f17c32c3cd232ee6046c3cf6582b8
 +			}
 +			VM_BUG_ON_FOLIO(!folio_contains(folio, indices[i]), folio);
 +			folio_wait_writeback(folio);
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +			/* Owner mappings bypass the Linux rmap. Preserve any data
 +			 * a writable client could have changed before removal. */
-+			if (stela_linux_unmap_folio(folio))
++			if (mandarin_linux_unmap_folio(folio))
 +				folio_mark_dirty(folio);
 +#endif
 +			ret2 = folio_unmap_invalidate(mapping, folio, GFP_KERNEL);

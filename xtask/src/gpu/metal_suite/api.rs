@@ -372,10 +372,10 @@ fn logging(plan: &mut Plan, rng: &mut Random) {
     let data = [rng.u32(), (-12345i32) as u32, 0xBEEF, 77, 13, 5];
     let text = format!(
         "- - 3 value {} signed -12345 hex beef\n\
-         com.stela.suite api 1 debug 77\n\
-         com.stela.suite api 2 info 1.625\n\
-         com.stela.suite api 4 error text 15\n\
-         com.stela.suite api 5 fault 5\n",
+         com.mandarin.suite api 1 debug 77\n\
+         com.mandarin.suite api 2 info 1.625\n\
+         com.mandarin.suite api 4 error text 15\n\
+         com.mandarin.suite api 5 fault 5\n",
         data[0]
     );
     let mut expect = text.into_bytes();

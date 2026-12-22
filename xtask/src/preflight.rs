@@ -17,7 +17,7 @@ pub fn dist() -> Result<()> {
     report(&problems)
 }
 
-/// What every build of Stela needs of this computer.
+/// What every build of Mandarin needs of this computer.
 fn problems() -> Vec<String> {
     let mut problems = Vec::new();
     if let Err(error) = crate::clang::toolset() {
@@ -46,7 +46,7 @@ fn report(problems: &[String]) -> Result<()> {
         return Ok(());
     }
     bail!(
-        "this computer cannot build Stela yet:\n  - {}",
+        "this computer cannot build Mandarin yet:\n  - {}",
         problems.join("\n  - ")
     )
 }
@@ -63,7 +63,7 @@ mod tests {
             .to_string();
         assert_eq!(
             text,
-            "this computer cannot build Stela yet:\n  - install git\n  - install libclang 21"
+            "this computer cannot build Mandarin yet:\n  - install git\n  - install libclang 21"
         );
     }
 }

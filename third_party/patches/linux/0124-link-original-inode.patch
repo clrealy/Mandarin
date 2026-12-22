@@ -354,8 +354,8 @@ index ffc3f05da35aad82069ed7fdb8f61177f1362180..97ae62ec6ef9ee979fb47c5e97350d20
  #include <linux/writeback.h>
  #include <trace/events/writeback.h>
  
-+#ifdef CONFIG_STELA
-+#include <stela/file.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/file.h>
 +#endif
 +
  #include "inode_lru.h"
@@ -608,10 +608,10 @@ index ffc3f05da35aad82069ed7fdb8f61177f1362180..97ae62ec6ef9ee979fb47c5e97350d20
 + */
 +void iput(struct inode *inode)
 +{
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	/* Raw compatibility inodes have no VFS superblock or slab lifetime. */
 +	if (inode && !inode->i_sb) {
-+		stela_linux_compat_iput(inode);
++		mandarin_linux_compat_iput(inode);
 +		return;
 +	}
 +#endif

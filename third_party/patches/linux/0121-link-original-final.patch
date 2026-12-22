@@ -39,7 +39,7 @@ index ee1c83ce0e533f6223ba0449cad6efb1fc5fc975..b814f937080f1822fcdaf4b2f6f343f1
 + */
 +static void truncate_cleanup_folio(struct folio *folio)
 +{
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	/* Native file mappings live in i_mmap and have no Linux PTE mapcount. */
 +	unmap_mapping_folio(folio);
 +#else
@@ -83,7 +83,7 @@ index ee1c83ce0e533f6223ba0449cad6efb1fc5fc975..b814f937080f1822fcdaf4b2f6f343f1
 +	 * intentionally mapped with PMDs across i_size.
 +	 */
 +	if (ret && !shmem_mapping(folio->mapping)) {
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +		unmap_mapping_folio(folio);
 +#else
 +		try_to_unmap(folio, TTU_SYNC | TTU_SPLIT_HUGE_PMD | TTU_IGNORE_MLOCK);

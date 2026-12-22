@@ -7,7 +7,7 @@ Subject: [PATCH] radv: report dynamicPrimitiveTopologyUnrestricted, which its
 Each draw computes the primitive it outputs from the dynamic topology
 (radv_get_vgt_outprim_type), and NGG shaders take the vertices of a
 primitive from user SGPRs, so one pipeline draws every topology class.
-Stela's Metal device creates a pipeline of no stated class with a
+Mandarin's Metal device creates a pipeline of no stated class with a
 triangle topology and draws points and lines with it.
 ---
  src/amd/vulkan/radv_physical_device.c | 7 ++++++-
@@ -25,7 +25,7 @@ index 9331137c1bbeda7fa7a39d6b0da568e8efa63aeb..f623cb04397dd740b37fee57d3343948
 +      /* Every draw derives its output primitive from the dynamic topology
 +       * (radv_get_vgt_outprim_type), and NGG reads the vertices per
 +       * primitive from user SGPRs, so a pipeline draws any topology class.
-+       * Stela's Metal device draws points and lines with a pipeline whose
++       * Mandarin's Metal device draws points and lines with a pipeline whose
 +       * class Metal left unspecified. */
 +      .dynamicPrimitiveTopologyUnrestricted = true,
  

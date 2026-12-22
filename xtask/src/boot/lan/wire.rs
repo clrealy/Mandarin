@@ -2,6 +2,7 @@
 //! II, ARP, IPv4 (whole datagrams in, fragmented out when larger than the
 //! link MTU), UDP, ICMP echo and TCP with the MSS and window scale
 //! options. Checksums are verified on parse and filled on build.
+use mandarin_drivers::net::Mac;
 use smoltcp::{
     phy::ChecksumCapabilities,
     wire::{
@@ -11,7 +12,6 @@ use smoltcp::{
     },
 };
 use std::net::Ipv4Addr as Ipv4;
-use stela_drivers::net::Mac;
 
 pub const FIN: u8 = 0x01;
 pub const SYN: u8 = 0x02;

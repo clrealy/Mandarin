@@ -7,6 +7,7 @@ use super::{
     tss,
 };
 use anyhow::{Context, Result, anyhow, bail, ensure};
+use mandarin_cli::restore::archive;
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     fs::File,
@@ -14,8 +15,7 @@ use std::{
     path::PathBuf,
     rc::Rc,
 };
-use stela_cli::restore::archive;
-use {stela_formats::payload::PayloadManifest, stela_runtime::restore::tss::Nonces};
+use {mandarin_formats::payload::PayloadManifest, mandarin_runtime::restore::tss::Nonces};
 
 /// Members read whole for comparison; larger ones are only streamed.
 pub const SMALL: u64 = 96 << 20;

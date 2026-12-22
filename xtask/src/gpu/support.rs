@@ -9,13 +9,13 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-/// The C target of the native GPU code, as `stela-driver-gpu/build/native.rs`
+/// The C target of the native GPU code, as `mandarin-driver-gpu/build/native.rs`
 /// compiles it: LP64 COFF with the UEFI Win64 calling convention.
 pub const NATIVE_TARGET: &str = "x86_64-pc-cygwin";
 
-/// Stela's GPU sources.
+/// Mandarin's GPU sources.
 pub fn gpu() -> PathBuf {
-    crate::tools::root().join("crates/stela-driver-gpu/src")
+    crate::tools::root().join("crates/mandarin-driver-gpu/src")
 }
 
 /// An upstream source: the submodule `third_party/<name>`.
@@ -70,7 +70,7 @@ pub fn capture(command: &mut Command) -> Result<String> {
     String::from_utf8(output.stdout).context("tool output is not UTF-8")
 }
 
-/// A tool from Stela's local GPU tool environment, or else from PATH.
+/// A tool from Mandarin's local GPU tool environment, or else from PATH.
 pub fn tool(name: &str, local: &str) -> Result<PathBuf> {
     let path = crate::tools::root()
         .join(".tools/gpu")
@@ -84,14 +84,14 @@ pub fn tool(name: &str, local: &str) -> Result<PathBuf> {
 
 pub fn evidence_directory() -> Result<PathBuf> {
     let run = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
-    let parent = crate::tools::root().join(".stela/gpu/evidence");
+    let parent = crate::tools::root().join(".mandarin/gpu/evidence");
     fs::create_dir_all(&parent)?;
     let path = parent.join(run.to_string());
     fs::create_dir(&path)?;
     Ok(path)
 }
 
-/// Bind a source tree as checked out, with Stela's patches, local edits and
+/// Bind a source tree as checked out, with Mandarin's patches, local edits and
 /// downloaded build dependencies. A link is bound by its target, as Git
 /// records it. Repository metadata, ignored caches and generated Python
 /// bytecode are not source inputs.

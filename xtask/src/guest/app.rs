@@ -1,12 +1,12 @@
-//! Stela.app, the macOS utility in `guest/stela-app`, as the StelaGPU kext
-//! delivers it to `/Applications` (`guest/stela-gpu/kext/app_delivery.h`).
+//! Mandarin.app, the macOS utility in `guest/mandarin-app`, as the MandarinGPU kext
+//! delivers it to `/Applications` (`guest/mandarin-gpu/kext/app_delivery.h`).
 //!
 //! SwiftUI does not cross-build on Linux, so the app comes prebuilt: the
-//! bundle `STELA_APP` names, else the newest
-//! `target/stela-app/package.*/Stela.app` that `guest/stela-app/build.sh`
+//! bundle `MANDARIN_APP` names, else the newest
+//! `target/mandarin-app/package.*/Mandarin.app` that `guest/mandarin-app/build.sh`
 //! or [`build`] left. Without one the guest build still succeeds and the
 //! kext reports that its build carries no app. A package is checked against
-//! its own code signature, then written to `stela/app.h` as the kext embeds
+//! its own code signature, then written to `mandarin/app.h` as the kext embeds
 //! it: each file's digest, a zip of the bundle with its modes, and the plist
 //! of the one-shot launchd job that installs it.
 use super::{c_bytes, c_digest};
@@ -26,27 +26,27 @@ use std::{
 mod signature;
 
 /// The app's bundle identifier, which a package must have.
-pub const IDENTIFIER: &str = "org.stela.Stela";
+pub const IDENTIFIER: &str = "org.mandarin.Mandarin";
 /// Names the app bundle to embed instead of the newest built package.
-pub const VARIABLE: &str = "STELA_APP";
+pub const VARIABLE: &str = "MANDARIN_APP";
 /// The Data volume, where the kext finds what user space sees at `/`.
 const DATA: &str = "/System/Volumes/Data";
-const APP: &str = "/Applications/Stela.app";
+const APP: &str = "/Applications/Mandarin.app";
 /// The staged archive, in a directory only root writes.
-const ARCHIVE: &str = "/private/var/db/org.stela.Stela.zip";
-const JOB: &str = "/Library/LaunchDaemons/org.stela.Stela.install.plist";
-const LABEL: &str = "org.stela.Stela.install";
+const ARCHIVE: &str = "/private/var/db/org.mandarin.Mandarin.zip";
+const JOB: &str = "/Library/LaunchDaemons/org.mandarin.Mandarin.install.plist";
+const LABEL: &str = "org.mandarin.Mandarin.install";
 /// The install job's own record of each run, readable without `log show`.
-const LOG: &str = "/Library/Logs/org.stela.Stela.install.log";
+const LOG: &str = "/Library/Logs/org.mandarin.Mandarin.install.log";
 /// `app_policy.h`'s registry property and the report that permits the install.
-const PROPERTY: &str = "StelaApp";
+const PROPERTY: &str = "MandarinApp";
 const STAGED: &str = "staged";
 /// How long the job waits for the kext's report.
 const WAIT_SECONDS: u32 = 300;
 /// The longest identifier or version the kext compares (`kStringBytes` - 1).
 const STRING_BYTES: usize = 63;
 
-/// A checked Stela.app.
+/// A checked Mandarin.app.
 pub struct Package {
     pub version: String,
     pub revision: String,
@@ -55,7 +55,7 @@ pub struct Package {
     files: BTreeMap<String, Vec<u8>>,
 }
 
-/// The app to embed: `STELA_APP`'s, else the newest built package, if any.
+/// The app to embed: `MANDARIN_APP`'s, else the newest built package, if any.
 pub fn locate(root: &Path) -> Result<Option<PathBuf>> {
     locate_in(root, env::var_os(VARIABLE))
 }
@@ -70,14 +70,14 @@ fn locate_in(root: &Path, given: Option<OsString>) -> Result<Option<PathBuf>> {
         );
         return Ok(Some(path));
     }
-    let packages = root.join("target/stela-app");
+    let packages = root.join("target/mandarin-app");
     if !packages.is_dir() {
         return Ok(None);
     }
     let mut newest: Option<(SystemTime, PathBuf)> = None;
     for entry in fs::read_dir(&packages)? {
         let entry = entry?;
-        let app = entry.path().join("Stela.app");
+        let app = entry.path().join("Mandarin.app");
         if !entry.file_name().to_string_lossy().starts_with("package.")
             || !app.join("Contents/Info.plist").is_file()
         {
@@ -146,7 +146,7 @@ impl Package {
         let identifier = string("CFBundleIdentifier")?;
         ensure!(
             identifier == IDENTIFIER,
-            "the app is {identifier}, not Stela.app ({IDENTIFIER})"
+            "the app is {identifier}, not Mandarin.app ({IDENTIFIER})"
         );
         let version = string("CFBundleShortVersionString")?;
         ensure!(
@@ -165,7 +165,7 @@ impl Package {
                 "Contents/Info.plist is not XML spelling {key} as the kext reads it"
             );
         }
-        let revision = string("StelaSourceRevision")?;
+        let revision = string("MandarinSourceRevision")?;
         ensure!(
             !revision.is_empty()
                 && revision.len() <= STRING_BYTES
@@ -193,7 +193,7 @@ impl Package {
         })
     }
 
-    /// A zip of the bundle as `Stela.app/...`, which `ditto -x -k` extracts:
+    /// A zip of the bundle as `Mandarin.app/...`, which `ditto -x -k` extracts:
     /// its directories, then its files, with fixed times, 0755 for the
     /// directories and the executable and 0644 for every other file.
     pub fn archive(&self) -> Result<Vec<u8>> {
@@ -215,7 +215,7 @@ impl Package {
         let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
         for directory in &directories {
             zip.add_directory(
-                format!("Stela.app/{directory}"),
+                format!("Mandarin.app/{directory}"),
                 options(0o755).compression_method(CompressionMethod::Stored),
             )?;
         }
@@ -223,7 +223,7 @@ impl Package {
         for (path, bytes) in &self.files {
             let mode = if *path == executable { 0o755 } else { 0o644 };
             zip.start_file(
-                format!("Stela.app/{path}"),
+                format!("Mandarin.app/{path}"),
                 options(mode)
                     .compression_method(CompressionMethod::Deflated)
                     .compression_level(Some(9)),
@@ -233,15 +233,15 @@ impl Package {
         Ok(zip.finish()?.into_inner())
     }
 
-    /// `stela/app.h`: what the kext stages and how it recognises an install.
+    /// `mandarin/app.h`: what the kext stages and how it recognises an install.
     pub fn header(&self) -> Result<String> {
         let archive = self.archive()?;
         let job = job()?;
         let mut header = String::from(
-            "/* Stela.app as `cargo xtask guest` packaged it, which the kext stages\n \
-             * for its install job (guest/stela-gpu/kext/app_delivery.h). */\n\
+            "/* Mandarin.app as `cargo xtask guest` packaged it, which the kext stages\n \
+             * for its install job (guest/mandarin-gpu/kext/app_delivery.h). */\n\
              #pragma once\n\
-             #define STELA_APP_PRESENT 1\n",
+             #define MANDARIN_APP_PRESENT 1\n",
         );
         for (name, value) in [
             ("IDENTIFIER", IDENTIFIER.to_owned()),
@@ -251,15 +251,15 @@ impl Package {
             ("ARCHIVE_PATH", format!("{DATA}{ARCHIVE}")),
             ("JOB_PATH", format!("{DATA}{JOB}")),
         ] {
-            writeln!(header, "#define STELA_APP_{name} \"{value}\"")?;
+            writeln!(header, "#define MANDARIN_APP_{name} \"{value}\"")?;
         }
         header.push_str(
-            "struct stela_app_file {\n\
+            "struct mandarin_app_file {\n\
              \tconst char *path;\n\
              \tunsigned char sha256[32];\n\
              \tunsigned long length;\n\
              };\n\
-             static const struct stela_app_file stela_app_files[] = {\n",
+             static const struct mandarin_app_file mandarin_app_files[] = {\n",
         );
         for (path, bytes) in &self.files {
             writeln!(
@@ -270,16 +270,16 @@ impl Package {
             )?;
         }
         header.push_str("};\n");
-        c_bytes(&mut header, "stela_app_archive", &archive)?;
+        c_bytes(&mut header, "mandarin_app_archive", &archive)?;
         writeln!(
             header,
-            "static const unsigned char stela_app_archive_sha256[32] = {{{}}};",
+            "static const unsigned char mandarin_app_archive_sha256[32] = {{{}}};",
             c_digest(&archive)
         )?;
-        c_bytes(&mut header, "stela_app_job", &job)?;
+        c_bytes(&mut header, "mandarin_app_job", &job)?;
         writeln!(
             header,
-            "static const unsigned char stela_app_job_sha256[32] = {{{}}};",
+            "static const unsigned char mandarin_app_job_sha256[32] = {{{}}};",
             c_digest(&job)
         )?;
         Ok(header)
@@ -294,17 +294,17 @@ impl Package {
     }
 }
 
-/// `stela/app.h` for a build without an app: the kext reports it and
+/// `mandarin/app.h` for a build without an app: the kext reports it and
 /// installs nothing.
 pub fn absent_header() -> String {
-    "/* This build carries no Stela.app: the kext reports that once per boot\n \
-     * and installs or changes nothing (guest/stela-gpu/kext/app_delivery.h). */\n\
+    "/* This build carries no Mandarin.app: the kext reports that once per boot\n \
+     * and installs or changes nothing (guest/mandarin-gpu/kext/app_delivery.h). */\n\
      #pragma once\n\
-     #define STELA_APP_PRESENT 0\n"
+     #define MANDARIN_APP_PRESENT 0\n"
         .to_owned()
 }
 
-/// Whether `version` is the dotted decimal `stela_app_compare_versions`
+/// Whether `version` is the dotted decimal `mandarin_app_compare_versions`
 /// accepts: one to four components of one to nine digits.
 fn is_version(version: &str) -> bool {
     let parts: Vec<&str> = version.split('.').collect();
@@ -316,7 +316,7 @@ fn is_version(version: &str) -> bool {
 }
 
 /// The `<string>` after the first `<key>key</key>` of XML `text`, read as
-/// `stela_app_plist_string` reads it.
+/// `mandarin_app_plist_string` reads it.
 fn plist_string<'a>(text: &'a [u8], key: &str) -> Option<&'a str> {
     let text = std::str::from_utf8(text).ok()?;
     let marker = format!("<key>{key}</key>");
@@ -335,13 +335,13 @@ fn plist_string<'a>(text: &'a [u8], key: &str) -> Option<&'a str> {
 fn script() -> String {
     format!(
         r#"app={APP}
-new=/Applications/.Stela.app.new
-old=/Applications/.Stela.app.old
+new=/Applications/.Mandarin.app.new
+old=/Applications/.Mandarin.app.old
 archive={ARCHIVE}
 report=
 waited=0
 while [ "$waited" -lt {WAIT_SECONDS} ]; do
-  report=$(/usr/sbin/ioreg -r -c StelaGPU -d 1 | /usr/bin/sed -n 's/.*"{PROPERTY}" = "\([a-z-]*\)".*/\1/p' | /usr/bin/head -n 1)
+  report=$(/usr/sbin/ioreg -r -c MandarinGPU -d 1 | /usr/bin/sed -n 's/.*"{PROPERTY}" = "\([a-z-]*\)".*/\1/p' | /usr/bin/head -n 1)
   [ -n "$report" ] && break
   /bin/sleep 1
   waited=$((waited + 1))
@@ -351,10 +351,10 @@ if [ "$report" = {STAGED} ]; then
   result="failed: the old app is kept"
   /bin/rm -rf "$new" "$old"
   if /bin/mkdir -m 0700 "$new" && /usr/bin/ditto -x -k "$archive" "$new" &&
-    /usr/sbin/chown -R root:admin "$new/Stela.app" &&
-    /usr/bin/codesign --verify --strict "$new/Stela.app"; then
+    /usr/sbin/chown -R root:admin "$new/Mandarin.app" &&
+    /usr/bin/codesign --verify --strict "$new/Mandarin.app"; then
     if {{ [ ! -e "$app" ] && [ ! -L "$app" ] || /bin/mv "$app" "$old"; }} &&
-      /bin/mv "$new/Stela.app" "$app"; then
+      /bin/mv "$new/Mandarin.app" "$app"; then
       result=installed
     elif [ -e "$old" ] && [ ! -e "$app" ]; then
       /bin/mv "$old" "$app"
@@ -390,30 +390,30 @@ fn job() -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
-/// The sources `guest/stela-app/build.sh` reads, relative to the root.
+/// The sources `guest/mandarin-app/build.sh` reads, relative to the root.
 const SOURCES: [&str; 7] = [
     "Cargo.toml",
-    "assets/stela-icon.png",
-    "guest/stela-app/Package.swift",
-    "guest/stela-app/build.sh",
-    "guest/stela-app/Packaging",
-    "guest/stela-app/Sources",
-    "guest/stela-app/Tests",
+    "assets/mandarin-icon.png",
+    "guest/mandarin-app/Package.swift",
+    "guest/mandarin-app/build.sh",
+    "guest/mandarin-app/Packaging",
+    "guest/mandarin-app/Sources",
+    "guest/mandarin-app/Tests",
 ];
 /// The Mac's working directory for the build, under its home.
-const REMOTE_DIR: &str = "stela-app";
+const REMOTE_DIR: &str = "mandarin-app";
 
-/// Builds Stela.app with `guest/stela-app/build.sh`: here on macOS without
+/// Builds Mandarin.app with `guest/mandarin-app/build.sh`: here on macOS without
 /// `host`, else on the Mac `host` names over ssh, whose package lands in
-/// `target/stela-app/package.<time>-mac`. Answers the app's path.
+/// `target/mandarin-app/package.<time>-mac`. Answers the app's path.
 pub fn build(root: &Path, host: Option<&str>) -> Result<PathBuf> {
     let Some(host) = host else {
         ensure!(
             cfg!(target_os = "macos"),
-            "Stela.app builds only on macOS: pass --mac or set {}",
+            "Mandarin.app builds only on macOS: pass --mac or set {}",
             crate::tools::MAC_VARIABLE
         );
-        crate::tools::exec(Command::new("bash").arg(root.join("guest/stela-app/build.sh")))?;
+        crate::tools::exec(Command::new("bash").arg(root.join("guest/mandarin-app/build.sh")))?;
         return locate_in(root, None)?.context("build.sh left no package");
     };
     let revision = revision(root)?;
@@ -426,7 +426,7 @@ pub fn build(root: &Path, host: Option<&str>) -> Result<PathBuf> {
             &format!("rm -rf {REMOTE_DIR} && mkdir -p {REMOTE_DIR} && tar -C {REMOTE_DIR} -xf -"),
         ),
     )?;
-    let output = root.join("target/stela-app").join(format!(
+    let output = root.join("target/mandarin-app").join(format!(
         "package.{}-mac",
         SystemTime::now()
             .duration_since(SystemTime::UNIX_EPOCH)?
@@ -441,19 +441,19 @@ pub fn build(root: &Path, host: Option<&str>) -> Result<PathBuf> {
         ssh(
             host,
             &format!(
-                "cd {REMOTE_DIR} && rm -rf target/stela-app && \
+                "cd {REMOTE_DIR} && rm -rf target/mandarin-app && \
                  {{ [ ! -d /Applications/Xcode.app/Contents/Developer ] || \
                  export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer; }} && \
-                 STELA_SOURCE_REVISION={revision} bash guest/stela-app/build.sh >&2 && \
-                 cd target/stela-app/package.* && COPYFILE_DISABLE=1 tar -cf - Stela.app"
+                 MANDARIN_SOURCE_REVISION={revision} bash guest/mandarin-app/build.sh >&2 && \
+                 cd target/mandarin-app/package.* && COPYFILE_DISABLE=1 tar -cf - Mandarin.app"
             ),
         ),
         receive,
     )?;
-    let app = output.join("Stela.app");
+    let app = output.join("Mandarin.app");
     let package = Package::read(&app)?;
     println!(
-        "Stela.app {} ({}): {}",
+        "Mandarin.app {} ({}): {}",
         package.version,
         package.revision,
         app.display()
@@ -478,7 +478,7 @@ fn revision(root: &Path) -> Result<String> {
         "--porcelain",
         "--untracked-files=normal",
         "--",
-        "guest/stela-app",
+        "guest/mandarin-app",
         "assets",
         "Cargo.toml",
     ])?;

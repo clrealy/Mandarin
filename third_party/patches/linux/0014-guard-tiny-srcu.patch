@@ -20,8 +20,8 @@ index 905b629e8fa38e3a970fc1b82ebb7beb235afbef..9ef901cffdddfdd23fe198e723633b55
  
  #include <linux/irq_work_types.h>
  #include <linux/swait.h>
-+#ifdef CONFIG_STELA
-+#include <stela/srcu.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/srcu.h>
 +#endif
  
  struct srcu_struct {
@@ -30,8 +30,8 @@ index 905b629e8fa38e3a970fc1b82ebb7beb235afbef..9ef901cffdddfdd23fe198e723633b55
  {
  	int idx;
  
-+#ifdef CONFIG_STELA
-+	stela_linux_srcu_require_bound();
++#ifdef CONFIG_MANDARIN
++	mandarin_linux_srcu_require_bound();
 +#endif
  	preempt_disable();  // Needed for PREEMPT_LAZY
  	idx = ((READ_ONCE(ssp->srcu_idx) + 1) & 0x2) >> 1;
@@ -57,8 +57,8 @@ index a2e2d516e51b9d943f66b0ff3e71704861537f35..902c493e107119b42ff036c3e4e79cc8
  #include <linux/sched.h>
  #include <linux/delay.h>
  #include <linux/srcu.h>
-+#ifdef CONFIG_STELA
-+#include <stela/srcu.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/srcu.h>
 +#endif
  
  #include <linux/rcu_node_tree.h>
@@ -67,8 +67,8 @@ index a2e2d516e51b9d943f66b0ff3e71704861537f35..902c493e107119b42ff036c3e4e79cc8
  
  static int init_srcu_struct_fields(struct srcu_struct *ssp)
  {
-+#ifdef CONFIG_STELA
-+	stela_linux_srcu_require_bound();
++#ifdef CONFIG_MANDARIN
++	mandarin_linux_srcu_require_bound();
 +#endif
  	ssp->srcu_lock_nesting[0] = 0;
  	ssp->srcu_lock_nesting[1] = 0;
@@ -77,8 +77,8 @@ index a2e2d516e51b9d943f66b0ff3e71704861537f35..902c493e107119b42ff036c3e4e79cc8
   */
  void cleanup_srcu_struct(struct srcu_struct *ssp)
  {
-+#ifdef CONFIG_STELA
-+	stela_linux_srcu_cleanup_begin(ssp);
++#ifdef CONFIG_MANDARIN
++	mandarin_linux_srcu_cleanup_begin(ssp);
 +#endif
  	WARN_ON(ssp->srcu_lock_nesting[0] || ssp->srcu_lock_nesting[1]);
  	irq_work_sync(&ssp->srcu_irq_work);
@@ -87,8 +87,8 @@ index a2e2d516e51b9d943f66b0ff3e71704861537f35..902c493e107119b42ff036c3e4e79cc8
  	WARN_ON(&ssp->srcu_cb_head != ssp->srcu_cb_tail);
  	WARN_ON(ssp->srcu_idx != ssp->srcu_idx_max);
  	WARN_ON(ssp->srcu_idx & 0x1);
-+#ifdef CONFIG_STELA
-+	stela_linux_srcu_cleanup_end(ssp);
++#ifdef CONFIG_MANDARIN
++	mandarin_linux_srcu_cleanup_end(ssp);
 +#endif
  }
  EXPORT_SYMBOL_GPL(cleanup_srcu_struct);
@@ -97,8 +97,8 @@ index a2e2d516e51b9d943f66b0ff3e71704861537f35..902c493e107119b42ff036c3e4e79cc8
  {
  	int newval;
  
-+#ifdef CONFIG_STELA
-+	stela_linux_srcu_require_bound();
++#ifdef CONFIG_MANDARIN
++	mandarin_linux_srcu_require_bound();
 +#endif
  	preempt_disable();  // Needed for PREEMPT_LAZY
  	newval = READ_ONCE(ssp->srcu_lock_nesting[idx]) - 1;
@@ -107,8 +107,8 @@ index a2e2d516e51b9d943f66b0ff3e71704861537f35..902c493e107119b42ff036c3e4e79cc8
   */
  void srcu_drive_gp(struct work_struct *wp)
  {
-+#ifdef CONFIG_STELA
-+	stela_linux_srcu_require_wait_context();
++#ifdef CONFIG_MANDARIN
++	mandarin_linux_srcu_require_wait_context();
 +#endif
  	int idx;
  	struct rcu_head *lh;
@@ -117,8 +117,8 @@ index a2e2d516e51b9d943f66b0ff3e71704861537f35..902c493e107119b42ff036c3e4e79cc8
  		lh = lh->next;
  		debug_rcu_head_callback(rhp);
  		local_bh_disable();
-+#ifdef CONFIG_STELA
-+		stela_linux_srcu_invoke(rhp);
++#ifdef CONFIG_MANDARIN
++		mandarin_linux_srcu_invoke(rhp);
 +#else
  		rhp->func(rhp);
 +#endif
@@ -129,8 +129,8 @@ index a2e2d516e51b9d943f66b0ff3e71704861537f35..902c493e107119b42ff036c3e4e79cc8
   */
  void srcu_tiny_irq_work(struct irq_work *irq_work)
  {
-+#ifdef CONFIG_STELA
-+	stela_linux_srcu_require_bound();
++#ifdef CONFIG_MANDARIN
++	mandarin_linux_srcu_require_bound();
 +#endif
  	struct srcu_struct *ssp;
  
@@ -139,8 +139,8 @@ index a2e2d516e51b9d943f66b0ff3e71704861537f35..902c493e107119b42ff036c3e4e79cc8
  {
  	unsigned long flags;
  
-+#ifdef CONFIG_STELA
-+	stela_linux_srcu_require_bound();
++#ifdef CONFIG_MANDARIN
++	mandarin_linux_srcu_require_bound();
 +#endif
  	rhp->func = func;
  	rhp->next = NULL;
@@ -149,8 +149,8 @@ index a2e2d516e51b9d943f66b0ff3e71704861537f35..902c493e107119b42ff036c3e4e79cc8
  {
  	struct rcu_synchronize rs;
  
-+#ifdef CONFIG_STELA
-+	stela_linux_srcu_require_bound();
++#ifdef CONFIG_MANDARIN
++	mandarin_linux_srcu_require_bound();
 +#endif
 +
  	srcu_lock_sync(&ssp->dep_map);
@@ -160,8 +160,8 @@ index a2e2d516e51b9d943f66b0ff3e71704861537f35..902c493e107119b42ff036c3e4e79cc8
  	if (rcu_scheduler_active == RCU_SCHEDULER_INACTIVE)
  		return;
  
-+#ifdef CONFIG_STELA
-+	stela_linux_srcu_require_wait_context();
++#ifdef CONFIG_MANDARIN
++	mandarin_linux_srcu_require_wait_context();
 +#endif
  	might_sleep();
  	init_rcu_head_on_stack(&rs.head);
@@ -170,8 +170,8 @@ index a2e2d516e51b9d943f66b0ff3e71704861537f35..902c493e107119b42ff036c3e4e79cc8
   */
  unsigned long get_state_synchronize_srcu(struct srcu_struct *ssp)
  {
-+#ifdef CONFIG_STELA
-+	stela_linux_srcu_require_bound();
++#ifdef CONFIG_MANDARIN
++	mandarin_linux_srcu_require_bound();
 +#endif
  	unsigned long ret;
  
@@ -180,8 +180,8 @@ index a2e2d516e51b9d943f66b0ff3e71704861537f35..902c493e107119b42ff036c3e4e79cc8
   */
  bool poll_state_synchronize_srcu(struct srcu_struct *ssp, unsigned long cookie)
  {
-+#ifdef CONFIG_STELA
-+	stela_linux_srcu_require_bound();
++#ifdef CONFIG_MANDARIN
++	mandarin_linux_srcu_require_bound();
 +#endif
  	unsigned long cur_s = READ_ONCE(ssp->srcu_idx);
  
@@ -190,8 +190,8 @@ index a2e2d516e51b9d943f66b0ff3e71704861537f35..902c493e107119b42ff036c3e4e79cc8
   */
  void __init srcu_init(void)
  {
-+#ifdef CONFIG_STELA
-+	stela_linux_srcu_require_bound();
++#ifdef CONFIG_MANDARIN
++	mandarin_linux_srcu_require_bound();
 +#endif
  	struct srcu_struct *ssp;
  

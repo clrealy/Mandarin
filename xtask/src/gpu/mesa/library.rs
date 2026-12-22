@@ -15,9 +15,15 @@ pub(super) fn build_input(evidence: &Path) -> Result<PathBuf> {
         .current_dir(tools::root())
         .env("CARGO_TARGET_DIR", &target)
         .env("CARGO_INCREMENTAL", "0")
-        .args(["build", "--release", "--locked", "-p", "stela-metal-input"]);
+        .args([
+            "build",
+            "--release",
+            "--locked",
+            "-p",
+            "mandarin-metal-input",
+        ]);
     run(&mut command, evidence, "metal-input")?;
-    let path = target.join("release/libstela_metal_input.a");
+    let path = target.join("release/libmandarin_metal_input.a");
     ensure!(path.is_file(), "missing Metal input archive");
     Ok(path)
 }
@@ -35,8 +41,9 @@ fn symbols(path: &Path) -> Result<(Architecture, Vec<String>)> {
 
 /// The Metal library assembler links no NIR and threadgroup value
 /// normalization no LLVM or NIR: they own no compiler state.
-pub(super) fn check_boundaries(stela: &Build) -> Result<()> {
-    let (architecture, assembler) = symbols(&stela.executable("stela_library_assembly_test")?)?;
+pub(super) fn check_boundaries(mandarin: &Build) -> Result<()> {
+    let (architecture, assembler) =
+        symbols(&mandarin.executable("mandarin_library_assembly_test")?)?;
     let host = match env::consts::ARCH {
         "x86_64" => Architecture::X86_64,
         "aarch64" => Architecture::Aarch64,
@@ -46,10 +53,10 @@ pub(super) fn check_boundaries(stela: &Build) -> Result<()> {
     ensure!(
         !assembler
             .iter()
-            .any(|s| s == "_stela_air_to_nir" || s.starts_with("_nir_")),
+            .any(|s| s == "_mandarin_air_to_nir" || s.starts_with("_nir_")),
         "local Metal library owner unexpectedly links NIR",
     );
-    let (_, values) = symbols(&stela.executable("stela_threadgroup_test")?)?;
+    let (_, values) = symbols(&mandarin.executable("mandarin_threadgroup_test")?)?;
     ensure!(
         !values
             .iter()

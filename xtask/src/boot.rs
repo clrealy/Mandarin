@@ -1,10 +1,10 @@
-//! The UEFI mount: build `stela.efi` and run it in x86 QEMU.
+//! The UEFI mount: build `mandarin.efi` and run it in x86 QEMU.
 //!
 //! The run puts the application on a FAT volume as the removable-media boot
-//! file, beside `\EFI\stela\stela.cfg` (the mount options) and
-//! `\EFI\stela\source.bin` (the system-mode guest image, when the run has
+//! file, beside `\EFI\mandarin\mandarin.cfg` (the mount options) and
+//! `\EFI\mandarin\source.bin` (the system-mode guest image, when the run has
 //! one), and boots it with QEMU's edk2 firmware, as a PC's firmware boots the
-//! USB `stela create` prepares. By default the guest is Stela's system-mode
+//! USB `mandarin create` prepares. By default the guest is Mandarin's system-mode
 //! test kernel.
 //!
 //! `--payload` runs install mode on a synthetic IPSW (no Apple bytes) split
@@ -61,7 +61,7 @@ const PACKAGED_FIRMWARE: [&str; 2] = [
 /// Small slices, so the synthetic members span several.
 const SYNTHETIC_SLICE_BYTES: u64 = 400_000;
 
-/// Stela's system-mode test kernel (`boot/kernel.S`), loaded 16 KiB into the
+/// Mandarin's system-mode test kernel (`boot/kernel.S`), loaded 16 KiB into the
 /// J473AP DRAM base. Empty when xtask was built without clang.
 const KERNEL: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/kernel.bin"));
 
@@ -87,7 +87,7 @@ const KERNEL_RESULTS: [(usize, Option<u64>); 12] = [
     // EL2 SVC #0x10 and EL0 SVC #1.
     (6, Some(0x5600_0010)),
     (7, Some(0x5600_0001)),
-    // EL2 load and store at the Stela window's address, outside both
+    // EL2 load and store at the Mandarin window's address, outside both
     // ranges: level 0 translation faults, the store's with WnR.
     (8, Some(0x9600_0004)),
     (9, Some(0x9600_0044)),
@@ -99,14 +99,14 @@ const KERNEL_RESULTS: [(usize, Option<u64>); 12] = [
 ];
 
 /// System options for a boot bundle, which gets the VM's free RAM.
-const BUNDLE_OPTIONS: &str = "--system --bundle \\EFI\\stela\\bundle";
+const BUNDLE_OPTIONS: &str = "--system --bundle \\EFI\\mandarin\\bundle";
 
 /// The line the test kernel writes through the S5L UART model.
-const KERNEL_BANNER: &str = "GUEST| STELA TEST KERNEL: MMU ON, UART MMIO";
+const KERNEL_BANNER: &str = "GUEST| MANDARIN TEST KERNEL: MMU ON, UART MMIO";
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
 enum Scenario {
-    /// The system-mode engine running Stela's own test kernel: a VHE host at
+    /// The system-mode engine running Mandarin's own test kernel: a VHE host at
     /// EL2, 16 KiB granule, high-half kernel, EL2 abort and SVC, TTBR0
     /// switches, timer FIQ, two EL0 tasks.
     SystemKernel,
@@ -116,7 +116,7 @@ enum Scenario {
 pub enum Command {
     // What the flags below choose is `Gpu::chosen`, and what a release
     // carries without them is `Gpu::SHIPPED`.
-    /// Build `stela.efi` with its GPU stacks and guest components. With no
+    /// Build `mandarin.efi` with its GPU stacks and guest components. With no
     /// vendor flag a release carries every vendor's stack, as the images
     /// that ship do, and a build for this computer carries nouveau and NVK
     /// alone. A vendor flag names the stacks exactly: the flags below
@@ -152,7 +152,7 @@ pub enum Command {
         #[arg(long)]
         anv: bool,
     },
-    /// Boot `stela.efi` with an ARM image in x86 QEMU.
+    /// Boot `mandarin.efi` with an ARM image in x86 QEMU.
     Run(Box<Run>),
 }
 
@@ -187,8 +187,8 @@ pub struct Run {
     /// and 12G with a boot bundle.
     #[arg(long)]
     memory: Option<String>,
-    /// A kernel boot bundle directory (`stela-dev boot prepare` output) to start
-    /// on the system-mode engine; it is copied to `\EFI\stela\bundle`.
+    /// A kernel boot bundle directory (`mandarin-dev boot prepare` output) to start
+    /// on the system-mode engine; it is copied to `\EFI\mandarin\bundle`.
     #[arg(long, conflicts_with = "module")]
     bundle: Option<PathBuf>,
     /// A GPT disk image whose APFS container holds an installed system's
@@ -197,8 +197,8 @@ pub struct Run {
     /// starts it on the system-mode engine.
     #[arg(long, conflicts_with_all = ["module", "bundle", "append", "payload"])]
     preboot_disk: Option<PathBuf>,
-    /// A restore payload inventory (`stela-dev image-manifest
-    /// --payload-manifest`), placed at `\EFI\stela\payload.json` for the
+    /// A restore payload inventory (`mandarin-dev image-manifest
+    /// --payload-manifest`), placed at `\EFI\mandarin\payload.json` for the
     /// mount's `--restore-manifest`, with the block hash file it names
     /// (`blocks.bin` beside it).
     #[arg(long, requires = "bundle")]
@@ -206,7 +206,7 @@ pub struct Run {
     /// Have the restore host refuse a payload without recorded block
     /// hashes, which it would read whole before StartRestore: adds the
     /// mount's `--verify-on-read`. A USB image carries it in its install
-    /// entry (`stela create --verify-on-read`).
+    /// entry (`mandarin create --verify-on-read`).
     #[arg(long, requires = "bundle")]
     verify_on_read: bool,
     /// Use QEMU's directory-backed FAT16 for a bundle that fits its
@@ -219,7 +219,7 @@ pub struct Run {
     #[arg(long, conflicts_with_all = ["storage_check", "payload", "preboot_disk"])]
     storage_disk: Vec<PathBuf>,
     /// NVMe serial of the --storage-disk at the same position. One disk
-    /// defaults to STELAANS; several disks need distinct serials each.
+    /// defaults to MANDARINANS; several disks need distinct serials each.
     #[arg(long, requires = "storage_disk", value_parser = parse_storage_serial)]
     storage_serial: Vec<String>,
     /// Optional QEMU MDTS exponent for every --storage-disk controller.
@@ -287,7 +287,7 @@ pub struct Run {
     /// takes the display. `xtask/scripts/vfio-gpu.sh` binds it for a run.
     #[arg(long, requires = "kvm", conflicts_with = "iommu", value_parser = parse_pci_function)]
     vfio_gpu: Option<String>,
-    /// Boot an existing USB disk image, such as a copy of a stick `stela
+    /// Boot an existing USB disk image, such as a copy of a stick `mandarin
     /// setup` prepared, from its removable-media boot loader, attached as a
     /// USB mass-storage device; writes go to a temporary overlay unless
     /// `--usb-writable`.
@@ -297,7 +297,7 @@ pub struct Run {
     usb_image: Option<PathBuf>,
     /// The `--usb-image` stick's USB serial number, which its setup's
     /// `--storage` and `--nor` options name.
-    #[arg(long, requires = "usb_image", default_value = "STELAUSBIMAGE")]
+    #[arg(long, requires = "usb_image", default_value = "MANDARINUSBIMAGE")]
     usb_serial: String,
     /// Keep the guest's writes in the `--usb-image` file, so a restore's
     /// install boots in a later run.
@@ -354,7 +354,7 @@ pub struct Run {
     guest_network: bool,
     /// Attach a raw disk over NVMe, preserving writes, that the guest sees
     /// whole as a USB mass storage device behind its native hub; repeat for
-    /// more disks (at most six). Adds `--usb-storage STELAUSBn`.
+    /// more disks (at most six). Adds `--usb-storage MANDARINUSBn`.
     #[arg(long, conflicts_with_all = ["storage_check", "payload", "preboot_disk", "usb_image"])]
     usb_storage_disk: Vec<PathBuf>,
     /// Feed the guest's keyboard and pointer from USB HID devices the mount
@@ -375,7 +375,7 @@ pub struct Run {
     #[arg(long, group = "network_adapter", conflicts_with_all = ["module", "usb_image", "payload"])]
     usb_network: bool,
     /// Attach a raw disk as a QEMU `usb-storage` device on the `qemu-xhci`,
-    /// with serial `STELAUSBDISKn`, preserving writes; the mount drives it
+    /// with serial `MANDARINUSBDISKn`, preserving writes; the mount drives it
     /// over Bulk-Only and selects it by that serial like any host disk.
     #[arg(long, conflicts_with_all = ["storage_check", "payload", "preboot_disk", "usb_image"])]
     usb_disk: Vec<PathBuf>,
@@ -490,14 +490,14 @@ fn parse_storage_serial(value: &str) -> Result<String, String> {
 /// The NVMe serial of the --usb-storage-disk at `index`, which the mount's
 /// `--usb-storage` names.
 fn usb_serial(index: usize) -> String {
-    format!("STELAUSB{index}")
+    format!("MANDARINUSB{index}")
 }
 
 /// Pair each --storage-disk with its serial. Distinct serials keep the
 /// guest's `--storage SERIAL:GUID` selection unambiguous.
 fn storage_disks(paths: &[PathBuf], serials: &[String]) -> Result<Vec<(PathBuf, String)>> {
     let serials = match (paths.len(), serials.len()) {
-        (1, 0) => vec!["STELAANS".to_owned()],
+        (1, 0) => vec!["MNDRNANS".to_owned()],
         (disks, named) if disks == named => serials.to_vec(),
         _ => bail!("each --storage-disk needs its own --storage-serial"),
     };
@@ -552,7 +552,7 @@ pub fn build(release: bool) -> Result<PathBuf> {
     build_with_diagnostics(release, false, gpu)
 }
 
-/// What a `stela.efi` carries for one vendor's GPUs beside nouveau. Each
+/// What a `mandarin.efi` carries for one vendor's GPUs beside nouveau. Each
 /// vendor's is chosen on its own, so an image can carry several.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Port {
@@ -577,7 +577,7 @@ impl Port {
     }
 }
 
-/// The GPU stacks a `stela.efi` carries beyond its Linux environment.
+/// The GPU stacks a `mandarin.efi` carries beyond its Linux environment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Gpu {
     /// NVK, NIR and NAK over nouveau, from `cargo xtask gpu nvk`. Without
@@ -604,10 +604,10 @@ impl Gpu {
         ..Self::NONE
     };
     /// What the images that ship carry: every vendor's kernel driver with
-    /// its Vulkan driver, so a released `stela.efi` draws on an NVIDIA, AMD
+    /// its Vulkan driver, so a released `mandarin.efi` draws on an NVIDIA, AMD
     /// or Intel GPU rather than only showing another's frames. The release
     /// workflow's `--release` build and `cargo xtask dist` both take this,
-    /// and `stela` carries the matching firmware ports
+    /// and `mandarin` carries the matching firmware ports
     /// ([`SHIPPED_CLI_FEATURES`]).
     const SHIPPED: Self = Self {
         nvk: true,
@@ -646,7 +646,7 @@ impl Gpu {
         Ok(self)
     }
 
-    /// The `stela-boot` features that carry these stacks, in one list.
+    /// The `mandarin-boot` features that carry these stacks, in one list.
     fn features(self) -> Vec<&'static str> {
         let mut features = Vec::new();
         if self.nvk {
@@ -663,7 +663,7 @@ impl Gpu {
     }
 }
 
-/// The `stela-cli` features a shipped `stela` is built with: the firmware
+/// The `mandarin-cli` features a shipped `mandarin` is built with: the firmware
 /// ports of the drivers [`Gpu::SHIPPED`] carries, so the sticks it makes
 /// hold the files those drivers ask for. The release workflow passes these
 /// and a test keeps it and this list one.
@@ -674,7 +674,7 @@ fn build_for_boot(release: bool, diagnostics: bool, gpu: Gpu) -> Result<PathBuf>
     if !release {
         return Ok(built);
     }
-    let image = built.with_file_name("stela-deploy.efi");
+    let image = built.with_file_name("mandarin-deploy.efi");
     deploy_image(&built, &image)?;
     Ok(image)
 }
@@ -700,7 +700,7 @@ pub(crate) fn deploy_image(built: &Path, output: &Path) -> Result<()> {
 
 /// The variable that holds a test build's Metal device to that many MiB of
 /// device memory (the `vram-cap` feature).
-pub const VRAM_CAP_VARIABLE: &str = "STELA_VRAM_CAP_MIB";
+pub const VRAM_CAP_VARIABLE: &str = "MANDARIN_VRAM_CAP_MIB";
 
 /// Whether a build takes the test-only memory cap: when [`VRAM_CAP_VARIABLE`]
 /// is `set`, never for an image that ships (`shipped`: the release workflow's
@@ -742,7 +742,7 @@ fn build_with_diagnostics(release: bool, diagnostics: bool, gpu: Gpu) -> Result<
         .join(BOOT_TARGET_DIR)
         .join(BOOT_TARGET)
         .join(profile)
-        .join("stela.efi"))
+        .join("mandarin.efi"))
 }
 
 /// The firmware a run's QEMU loads and the variable store it starts from.
@@ -967,7 +967,7 @@ fn launch(arguments: Run) -> Result<ExitCode> {
             output: &paths.output,
         },
     )?;
-    // A USB image carries the boot bundle that `stela` wrote.
+    // A USB image carries the boot bundle that `mandarin` wrote.
     let bundle = arguments.bundle.is_some() || preboot.is_some() || arguments.usb_image.is_some();
     // QEMU numbers PCI devices in the order they are given, so the parts
     // attach theirs in a fixed order.
@@ -1101,7 +1101,7 @@ impl Run {
 
 /// What the mount boots and its options: the system-mode guest image
 /// `source.bin` holds (none for a bundle, a Preboot disk or a run without a
-/// guest) and `stela.cfg`'s first options.
+/// guest) and `mandarin.cfg`'s first options.
 fn guest(arguments: &Run, preboot: Option<&preboot::Preboot>) -> Result<(Vec<u8>, String)> {
     let append = arguments.append.clone();
     let (bytes, options) = match (&arguments.module, arguments.scenario) {
@@ -1227,7 +1227,7 @@ fn fat_image(volume: &Path, output: &Path) -> Result<PathBuf> {
     let bytes = directory_bytes(volume)?;
     let size = (bytes + bytes / 8 + (64 << 20)).next_multiple_of(1 << 20);
     let image = output.join("volume.img");
-    fat32::write(volume, &image, size, "STELA")?;
+    fat32::write(volume, &image, size, "MANDARIN")?;
     Ok(image)
 }
 

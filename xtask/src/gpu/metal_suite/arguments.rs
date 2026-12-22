@@ -608,7 +608,7 @@ fn dynamic_libraries(plan: &mut Plan, rng: &mut Random) {
     let installed = plan.runtime_library(
         "dynamic_runtime",
         "dynamic.metal",
-        json!({"install_name": "@executable_path/stela_suite_dynamic_runtime.metallib"}),
+        json!({"install_name": "@executable_path/mandarin_suite_dynamic_runtime.metallib"}),
     );
     for (name, options, preload) in [
         (

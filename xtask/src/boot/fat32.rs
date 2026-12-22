@@ -2,19 +2,19 @@
 //! directly so every host can make the boot volume of a large bundle.
 //!
 //! The volume's layout, boot sector and FSInfo are the shared encoder's
-//! (`stela_runtime::pc::fat32::format`), as `stela` writes them. The
+//! (`mandarin_runtime::pc::fat32::format`), as `mandarin` writes them. The
 //! root directory takes the first clusters; every directory and file then
 //! gets one contiguous chain, in tree order. Names that are not upper-case
 //! 8.3 carry long-name entries.
 use anyhow::{Context, Result, ensure};
+use mandarin_runtime::pc::fat32::format::{
+    ATTRIBUTE_VOLUME_ID as ATTR_VOLUME, BACKUP_BOOT_SECTOR, END_OF_CHAIN, FATS, Geometry,
+    MEDIA_ENTRY, ROOT_CLUSTER, volume_label,
+};
 use std::{
     fs::{self, File},
     io::{Seek, SeekFrom, Write},
     path::{Path, PathBuf},
-};
-use stela_runtime::pc::fat32::format::{
-    ATTRIBUTE_VOLUME_ID as ATTR_VOLUME, BACKUP_BOOT_SECTOR, END_OF_CHAIN, FATS, Geometry,
-    MEDIA_ENTRY, ROOT_CLUSTER, volume_label,
 };
 
 const SECTOR: u64 = 512;
@@ -365,28 +365,28 @@ mod tests {
 
     #[test]
     fn fat32_chains_files_after_directories() {
-        let work = std::env::temp_dir().join(format!("stela-fat32-{}", std::process::id()));
+        let work = std::env::temp_dir().join(format!("mandarin-fat32-{}", std::process::id()));
         let tree = work.join("tree");
         fs::create_dir_all(tree.join("EFI/BOOT")).unwrap();
-        fs::create_dir_all(tree.join("EFI/stela/bundle")).unwrap();
+        fs::create_dir_all(tree.join("EFI/mandarin/bundle")).unwrap();
         let kernel: Vec<u8> = (0..300_000u32).map(|i| (i * 31 % 251) as u8).collect();
-        fs::write(tree.join("EFI/stela/bundle/kernelcache.img"), &kernel).unwrap();
+        fs::write(tree.join("EFI/mandarin/bundle/kernelcache.img"), &kernel).unwrap();
         fs::write(tree.join("EFI/BOOT/BOOTX64.EFI"), b"boot").unwrap();
         fs::write(
-            tree.join("EFI/stela/bundle/USB-C_HPM,34-P2_P-AP.bin"),
+            tree.join("EFI/mandarin/bundle/USB-C_HPM,34-P2_P-AP.bin"),
             b"hpm",
         )
         .unwrap();
-        fs::write(tree.join("EFI/stela/empty.cfg"), b"").unwrap();
+        fs::write(tree.join("EFI/mandarin/empty.cfg"), b"").unwrap();
         let image = work.join("volume.img");
-        write(&tree, &image, 520 << 20, "STELA").unwrap();
+        write(&tree, &image, 520 << 20, "MANDARIN").unwrap();
         let bytes = fs::read(&image).unwrap();
         assert_eq!(&bytes[510..512], &[0x55, 0xaa]);
         assert_eq!(&bytes[6 * 512..6 * 512 + 90], &bytes[..90]);
         let geometry = Geometry::new((520 << 20) / SECTOR, SECTOR as u32).unwrap();
         // The root opens with the label, then EFI's short entry.
         let root = geometry.cluster_offset(2) as usize;
-        assert_eq!(&bytes[root..root + 11], b"STELA      ");
+        assert_eq!(&bytes[root..root + 11], b"MANDARIN   ");
         assert_eq!(&bytes[root + 32..root + 43], b"EFI        ");
         // The kernel's bytes lie in one run of clusters.
         let found = bytes

@@ -219,7 +219,7 @@ pub fn check_resources(
             .get("hash2")
             .and_then(plist::Value::as_data)
             .with_context(|| {
-                format!("CodeResources seals {path} as nested code or a link, which Stela.app has none of")
+                format!("CodeResources seals {path} as nested code or a link, which Mandarin.app has none of")
             })?;
         let optional = entry
             .get("optional")

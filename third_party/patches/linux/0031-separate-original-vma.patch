@@ -220,7 +220,7 @@ index 3c0b65950510e06f10e71fe0f4c0af5e47a90051..cc1810a7066d3fd7c2ccc1987612c1fc
   * between CONFIG_MMU and non-CONFIG_MMU kernel configurations.
   */
  
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +#include <linux/mm.h>
 +#include <linux/swap.h>
 +#include <linux/mm_inline.h>

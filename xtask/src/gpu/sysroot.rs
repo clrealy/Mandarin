@@ -1,6 +1,6 @@
 //! The machine Meson configures Mesa for, the same from every build host: Linux
-//! on x86-64, whose system libraries are Stela's C library and libc++. Mesa's
-//! probes compile and link against the libraries `stela.efi` contains, so what
+//! on x86-64, whose system libraries are Mandarin's C library and libc++. Mesa's
+//! probes compile and link against the libraries `mandarin.efi` contains, so what
 //! they find is true of the image, and no build host chooses its contents.
 use super::{
     llvm,
@@ -23,7 +23,7 @@ pub(super) const POSITION_INDEPENDENT: &str = "-fPIC";
 /// What the machine's C library is, said to every compile and probe against
 /// it rather than left to the build host's Clang: distributions change its
 /// defaults (Arch and Nix turn on the stack protector, whose
-/// `__stack_chk_fail` Stela's C library lacks, so every link probe fails and
+/// `__stack_chk_fail` Mandarin's C library lacks, so every link probe fails and
 /// Mesa decides the library has no `qsort_r`; others add stack clash
 /// probes, CET branch markers, `_FORTIFY_SOURCE` or libstdc++ assertions),
 /// and configuration files can add anything, which `--no-default-config`
@@ -97,7 +97,11 @@ impl Sysroot {
         shared.extend(FREESTANDING.map(str::to_owned));
         shared.push(POSITION_INDEPENDENT.to_owned());
         let mut compile = shared.to_vec();
-        compile.extend([system(&libc), installed.clone(), "-DSTELA_LIBC".to_owned()]);
+        compile.extend([
+            system(&libc),
+            installed.clone(),
+            "-DMANDARIN_LIBC".to_owned(),
+        ]);
         let compat = gpu().join("compat/llvm");
         let mut compile_cxx = shared.to_vec();
         compile_cxx.extend([
@@ -106,7 +110,7 @@ impl Sysroot {
             system(&llvm.join("libcxx/include")),
             system(&libc),
             installed,
-            "-DSTELA_LIBC".to_owned(),
+            "-DMANDARIN_LIBC".to_owned(),
         ]);
         Ok(Self {
             directory,

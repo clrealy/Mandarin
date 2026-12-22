@@ -187,8 +187,8 @@ index 0000000000000000000000000000000000000000..184cf9865b98d03ddc94e22702f7d607
 +#include <linux/task_io_accounting_ops.h>
 +#include <linux/time32.h>
 +
-+#ifdef CONFIG_STELA
-+#include <stela/linux.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/linux.h>
 +#endif
 +
 +/*
@@ -240,17 +240,17 @@ index 0000000000000000000000000000000000000000..184cf9865b98d03ddc94e22702f7d607
 +	unsigned long flags;
 +	u64 tgutime, tgstime, utime, stime;
 +	unsigned long maxrss;
-+#ifndef CONFIG_STELA
++#ifndef CONFIG_MANDARIN
 +	struct mm_struct *mm;
 +#endif
 +	struct signal_struct *sig = p->signal;
 +	unsigned int seq = 0;
 +
-+#ifdef CONFIG_STELA
++#ifdef CONFIG_MANDARIN
 +	/* A kernel thread's borrowed address space is excluded by get_task_mm().
 +	 * A user process requires a native address-space owner. */
 +	if (!(p->flags & PF_KTHREAD))
-+		stela_linux_fatal("user resource usage needs a native address-space owner");
++		mandarin_linux_fatal("user resource usage needs a native address-space owner");
 +#endif
 +
 +retry:
@@ -319,7 +319,7 @@ index 0000000000000000000000000000000000000000..184cf9865b98d03ddc94e22702f7d607
 +	stime += tgstime;
 +
 +out_thread:
-+#ifndef CONFIG_STELA
++#ifndef CONFIG_MANDARIN
 +	mm = get_task_mm(p);
 +	if (mm) {
 +		setmax_mm_hiwater_rss(&maxrss, mm);

@@ -1,11 +1,15 @@
 //! The installed-system scenario: a GPT disk image whose APFS container holds
-//! an installed system's Preboot volume, attached over NVMe. `stela.efi`
-//! reads it with Stela's own storage drivers after boot services end, builds
-//! the boot bundle with `stela_loader::installed` and enters it on the
+//! an installed system's Preboot volume, attached over NVMe. `mandarin.efi`
+//! reads it with Mandarin's own storage drivers after boot services end, builds
+//! the boot bundle with `mandarin_loader::installed` and enters it on the
 //! system-mode engine. The run passes when the mount reports the bundle the
 //! same code builds on the host from the same image: every region by name,
 //! guest address and sizes, and the entry point and `x0`.
 use anyhow::{Context, Result, ensure};
+use mandarin_loader::{
+    boot_bundle::{Manifest, Options},
+    installed,
+};
 use serde_json::{Value, json};
 use std::{
     fs,
@@ -13,17 +17,13 @@ use std::{
     path::{Path, PathBuf},
     process::Command,
 };
-use stela_loader::{
-    boot_bundle::{Manifest, Options},
-    installed,
-};
 use {
-    stela_formats::apfs, stela_formats::apfs::Container, stela_formats::payload::ReadAt,
-    stela_formats::payload::gpt,
+    mandarin_formats::apfs, mandarin_formats::apfs::Container, mandarin_formats::payload::ReadAt,
+    mandarin_formats::payload::gpt,
 };
 
-/// The serial the NVMe disk reports, which `stela.cfg` names.
-const SERIAL: &str = "STELA-PREBOOT-01";
+/// The serial the NVMe disk reports, which `mandarin.cfg` names.
+const SERIAL: &str = "MANDARIN-PREBOOT-01";
 const BLOCK: u64 = 512;
 
 /// A byte range of the image file.

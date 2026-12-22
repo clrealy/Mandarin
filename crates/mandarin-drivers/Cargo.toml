@@ -1,0 +1,44 @@
+[package]
+name = "mandarin-drivers"
+version.workspace = true
+edition.workspace = true
+# Mandarin's own code is GPL-2.0-or-later; Linux-derived USB, Bluetooth and input
+# code retains its GPL/ISC notices, the Intel shared initialization also
+# retains BSD terms, and the Asahi and NXP Bluetooth sources their MIT notices.
+license = "GPL-2.0-or-later AND GPL-2.0-only AND MIT AND BSD-3-Clause AND ISC"
+description = "Mandarin's PC drivers by device class, with USB, Bluetooth and input"
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+native-acpi = ["mandarin-driver-base/native-acpi", "mandarin-driver-net/native-acpi"]
+ram-disk = ["mandarin-driver-base/ram-disk"]
+irq-diagnostics = ["mandarin-driver-base/irq-diagnostics"]
+nouveau-port = ["mandarin-driver-gpu/nouveau-port"]
+amdgpu-port = ["mandarin-driver-gpu/amdgpu-port"]
+xe-port = ["mandarin-driver-gpu/xe-port"]
+metal = ["mandarin-driver-gpu/metal"]
+metal-vulkan = ["mandarin-driver-gpu/metal-vulkan"]
+metal-linked = ["mandarin-driver-gpu/metal-linked"]
+radv = ["amdgpu-port", "metal-linked", "mandarin-driver-gpu/radv"]
+anv = ["xe-port", "metal-linked", "mandarin-driver-gpu/anv"]
+# Test builds only: the Metal device's memory cap.
+vram-cap = ["mandarin-driver-gpu/vram-cap"]
+
+[dependencies]
+mandarin-driver-audio = { path = "../mandarin-driver-audio" }
+mandarin-driver-base = { path = "../mandarin-driver-base" }
+mandarin-driver-core = { path = "../mandarin-driver-core" }
+mandarin-driver-gpu = { path = "../mandarin-driver-gpu" }
+mandarin-driver-net = { path = "../mandarin-driver-net" }
+mandarin-driver-storage = { path = "../mandarin-driver-storage" }
+# SHA-1 and SHA-256 over Bluetooth firmware images.
+mandarin-crypto = { path = "../mandarin-crypto" }
+
+[dev-dependencies]
+mandarin-driver-base = { path = "../mandarin-driver-base", features = ["test-support"] }
+sha2 = { version = "0.10", default-features = false }

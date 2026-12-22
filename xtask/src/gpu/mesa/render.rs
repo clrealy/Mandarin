@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use std::{fs, path::Path};
 
 pub(super) fn verify(
-    stela: &Build,
+    mandarin: &Build,
     probes: &mut Probes,
     evidence: &Path,
     inputs: &[Value],
@@ -18,9 +18,12 @@ pub(super) fn verify(
     let (triangle, _) = snapshot(triangle)?;
     let (texture, _) = snapshot(texture)?;
     probes.run(
-        stela
-            .command("stela_air_stage_test")?
-            .args(["--input", triangle, "--texture", texture]),
+        mandarin.command("mandarin_air_stage_test")?.args([
+            "--input",
+            triangle,
+            "--texture",
+            texture,
+        ]),
         evidence,
         "air-stage-semantics",
     )?;
@@ -29,8 +32,8 @@ pub(super) fn verify(
     let nv_artifacts = evidence.join("nv-render-artifacts");
     fs::create_dir(&nv_artifacts)?;
     let report = probes.run(
-        stela
-            .command("stela_nvidia_air_render_test")?
+        mandarin
+            .command("mandarin_nvidia_air_render_test")?
             .args(["--input", triangle])
             .args(stages)
             .arg("--output")
@@ -44,8 +47,8 @@ pub(super) fn verify(
     let assembly = evidence.join("intel-render-isa.txt");
     fs::create_dir(&intel_artifacts)?;
     let report = probes.run(
-        stela
-            .command("stela_intel_air_render_test")?
+        mandarin
+            .command("mandarin_intel_air_render_test")?
             .args([
                 triangle,
                 "vertexShader",
@@ -53,8 +56,8 @@ pub(super) fn verify(
                 texture,
                 "samplingShader",
             ])
-            .env("STELA_RENDER_EVIDENCE", &intel_artifacts)
-            .env("STELA_RENDER_DISASSEMBLY", &assembly),
+            .env("MANDARIN_RENDER_EVIDENCE", &intel_artifacts)
+            .env("MANDARIN_RENDER_DISASSEMBLY", &assembly),
         evidence,
         "intel-air-render",
     )?;
@@ -65,7 +68,7 @@ pub(super) fn verify(
     );
 
     probes.run(
-        stela.command("stela_amd_air_render_test")?.args([
+        mandarin.command("mandarin_amd_air_render_test")?.args([
             "--input",
             triangle,
             "--vs",
@@ -81,8 +84,8 @@ pub(super) fn verify(
     let owned_artifacts = evidence.join("nv-render-owned-artifacts");
     fs::create_dir(&owned_artifacts)?;
     let report = probes.run(
-        stela
-            .command("stela_nvidia_air_render_owned_test")?
+        mandarin
+            .command("mandarin_nvidia_air_render_owned_test")?
             .args(["--input", triangle])
             .args(stages)
             .arg("--output")
@@ -102,8 +105,8 @@ pub(super) fn verify(
     // allocations denied in turn, against the Intel probe's artifacts.
     for variant in ["", "_alloc"] {
         probes.run(
-            stela
-                .command(&format!("stela_intel_air_graphics_test{variant}"))?
+            mandarin
+                .command(&format!("mandarin_intel_air_graphics_test{variant}"))?
                 .args([triangle, "vertexShader", "fragmentShader"])
                 .arg(&intel_artifacts),
             evidence,

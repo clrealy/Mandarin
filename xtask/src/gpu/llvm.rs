@@ -1,4 +1,4 @@
-//! LLVM for `stela.efi`: the AIR compiler's bitcode reader and writer,
+//! LLVM for `mandarin.efi`: the AIR compiler's bitcode reader and writer,
 //! verifier, linker and passes, unpatched, over libc++ and `compat/libc`.
 //!
 //! LLVM's CMake only states what these steps state here, and the build host
@@ -119,8 +119,8 @@ const SKIPPED: [&str; 22] = [
     "Support/raw_socket_stream.cpp",
     "Transforms/Instrumentation/AddressSanitizer.cpp",
 ];
-/// Stela's own, under `compat/llvm`.
-const STELA: [&str; 3] = ["passes", "runtime", "support"];
+/// Mandarin's own, under `compat/llvm`.
+const MANDARIN: [&str; 3] = ["passes", "runtime", "support"];
 pub(super) const CXX_FLAGS: [&str; 8] = [
     "-std=c++17",
     "-O2",
@@ -237,7 +237,7 @@ fn tablegen_directory(tool: &Path, llvm: &Path, source: &Path, output: &Path) ->
         let mut words = call.split_whitespace();
         let target = output.join(words.next().context("a tablegen output")?);
         let definitions = definitions.as_deref().context("tablegen without input")?;
-        // A definition outside the checkout belongs to a target Stela omits.
+        // A definition outside the checkout belongs to a target Mandarin omits.
         let input = match definitions.strip_prefix("${PROJECT_SOURCE_DIR}/") {
             Some(path) => llvm.join(path),
             None => source.join(definitions),
@@ -459,14 +459,14 @@ fn library_units(
         units.push(unit(file, objects, checkout, &flags)?);
     }
     units.extend(out_of_line_units(checkout, objects, &flags)?);
-    for name in STELA {
+    for name in MANDARIN {
         let file = compat.join(format!("llvm/{name}.cpp"));
         units.push(unit(&file, objects, &compat, &flags)?);
     }
     Ok(units)
 }
 
-/// Builds `target/gpu/nvk/libstela-llvm.a`, and with `test` checks the same
+/// Builds `target/gpu/nvk/libmandarin-llvm.a`, and with `test` checks the same
 /// units as a Linux program (`compat/llvm/tests/llvm_test.c`).
 pub(super) fn build(toolchain: &Toolchain, jobs: u16, test: bool) -> Result<()> {
     let directory = build_directory("llvm");
@@ -489,7 +489,7 @@ pub(super) fn build(toolchain: &Toolchain, jobs: u16, test: bool) -> Result<()> 
     compile(&toolchain.clang, &directory, &units, jobs)?;
     gather_constructors(&units)?;
 
-    let archive = build_directory("nvk").join("libstela-llvm.a");
+    let archive = build_directory("nvk").join("libmandarin-llvm.a");
     fs::create_dir_all(archive.parent().context("the archive's directory")?)?;
     if archive.is_file() {
         fs::remove_file(&archive)?;

@@ -178,8 +178,8 @@ index 440bf0a24e5ecfdad1628f2646b9f255ef9ceede..48946a05c5139bdacfb9b10a77da4691
 +#include <linux/uprobes.h>
 +#include <linux/user_namespace.h>
 +
-+#ifdef CONFIG_STELA
-+#include <stela/page.h>
++#ifdef CONFIG_MANDARIN
++#include <mandarin/page.h>
 +#endif
  
  #include "fork_caches.h"
@@ -200,8 +200,8 @@ index 440bf0a24e5ecfdad1628f2646b9f255ef9ceede..48946a05c5139bdacfb9b10a77da4691
 +static void __init set_max_threads(unsigned int max_threads_suggested)
 +{
 +	u64 threads;
-+#ifdef CONFIG_STELA
-+	unsigned long nr_pages = stela_linux_page_boot_capacity();
++#ifdef CONFIG_MANDARIN
++	unsigned long nr_pages = mandarin_linux_page_boot_capacity();
 +#else
 +	unsigned long nr_pages = memblock_estimated_nr_free_pages();
 +#endif

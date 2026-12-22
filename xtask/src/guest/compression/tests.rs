@@ -18,7 +18,7 @@ fn the_job_sets_the_key_once_and_removes_itself() {
         // A value already there is kept, whatever it is.
         "if /usr/bin/defaults read \"$domain\" \"$key\" >/dev/null 2>&1; then",
         "elif /usr/bin/defaults write \"$domain\" \"$key\" -bool YES; then",
-        "/bin/rm -f /Library/LaunchDaemons/org.stela.StelaGPU.compression.plist\n",
+        "/bin/rm -f /Library/LaunchDaemons/org.mandarin.MandarinGPU.compression.plist\n",
     ] {
         assert!(script.contains(needed), "{needed}");
     }
@@ -33,15 +33,15 @@ fn the_job_sets_the_key_once_and_removes_itself() {
 fn the_header_names_what_the_kext_reads_and_stages() {
     let header = header().unwrap();
     assert!(header.contains(
-        "#define STELA_COMPRESSION_PREFERENCES_PATH \
+        "#define MANDARIN_COMPRESSION_PREFERENCES_PATH \
          \"/System/Volumes/Data/Library/Preferences/.GlobalPreferences.plist\"\n"
     ));
     assert!(header.contains(
-        "#define STELA_COMPRESSION_JOB_PATH \
-         \"/System/Volumes/Data/Library/LaunchDaemons/org.stela.StelaGPU.compression.plist\"\n"
+        "#define MANDARIN_COMPRESSION_JOB_PATH \
+         \"/System/Volumes/Data/Library/LaunchDaemons/org.mandarin.MandarinGPU.compression.plist\"\n"
     ));
-    assert!(header.contains("static const unsigned char stela_compression_job[] = {"));
+    assert!(header.contains("static const unsigned char mandarin_compression_job[] = {"));
     // The kext looks for the key the job writes.
-    let policy = include_str!("../../../../guest/stela-gpu/kext/compression_policy.h");
-    assert!(policy.contains(&format!("#define STELA_COMPRESSION_KEY \"{KEY}\"\n")));
+    let policy = include_str!("../../../../guest/mandarin-gpu/kext/compression_policy.h");
+    assert!(policy.contains(&format!("#define MANDARIN_COMPRESSION_KEY \"{KEY}\"\n")));
 }
